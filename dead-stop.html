@@ -8,6 +8,10 @@
 <script>
   // Public play URL; the QR code on title/score screens regenerates from this constant.
   const PLAY_URL = "https://velt89.github.io/shadow-dash/";
+  // GoatCounter site code (subdomain): https://shadowdash.goatcounter.com
+  // Analytics counts only on the public Pages host (?gc-test=1 forces
+  // verification beacons anywhere).
+  const GC_CODE = "shadowdash";
 </script>
 <style>
   html,body{margin:0;padding:0;background:#0a0e24;height:100dvh;overflow:hidden;font-family:Verdana,Geneva,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
@@ -1297,6 +1301,48 @@ const DS_AUDIO = {"ping": ["data:audio/wav;base64,UklGRrQbAABXQVZFZm10IBAAAAABAA
   window.__DS_DUEL_START = () => press({ type: "duelstart" });
   window.__DS_PACT = (idx, action) => press({ ...action, player: idx });
 
+  // ---- GoatCounter play analytics (cookieless, no personal data) ----
+  // Inline Image beacon to the documented /count pixel endpoint instead of
+  // loading count.js: no third-party JS executes in the game, params are
+  // stable (p/e/t/r/s/rnd), and any failure (offline, adblocked, booth
+  // no-Wi-Fi) is silent with zero gameplay impact. No cookies are set, so
+  // no consent banner. Counts only on the public Pages host so local and
+  // headless runs never pollute stats; ?gc-test=1 forces beacons for
+  // verification. Do Not Track is respected. Events: play-* on run start,
+  // finish-* with score bucket + outcome on the result screen.
+  // == GC-ANALYTICS-BEGIN ==
+  const GC = (() => {
+    const sent = [];
+    let enabled = false;
+    try {
+      const test = new URLSearchParams(location.search).get("gc-test") === "1";
+      const dnt = navigator.doNotTrack === "1" || window.doNotTrack === "1";
+      const codeSet = typeof GC_CODE === "string" && GC_CODE !== "" && GC_CODE !== "GC_CODE_PLACEHOLDER";
+      enabled = !dnt && (test || (codeSet && location.hostname === "velt89.github.io"));
+    } catch (e) { enabled = false; }
+    function beacon(path, event) {
+      if (!enabled) return;
+      try {
+        const u = "https://" + GC_CODE + ".goatcounter.com/count?p=" + encodeURIComponent(path)
+          + (event ? "&e=true" : "")
+          + "&t=" + encodeURIComponent(document.title || "")
+          + (document.referrer ? "&r=" + encodeURIComponent(document.referrer) : "")
+          + "&s=" + screen.width + "," + screen.height + "," + (window.devicePixelRatio || 1)
+          + "&rnd=" + Math.random().toString(36).slice(2);
+        sent.push(u);
+        const i = new Image(); i.src = u;
+      } catch (e) { /* analytics must never break the game */ }
+    }
+    const bucket = (sc) => sc < 2000 ? "score-0-2k" : sc < 4000 ? "score-2-4k"
+      : sc < 6000 ? "score-4-6k" : "score-6k+";
+    return { sent, get enabled() { return enabled; }, bucket,
+             pageview: () => beacon(location.pathname || "/", false),
+             event: (p) => beacon(p, true) };
+  })();
+  // == GC-ANALYTICS-END ==
+  window.__DS_GC = GC;
+  GC.pageview();
+
   // ---- offline leaderboard + QR (booth board, no Wi-Fi needed) ----
   let lbStorage = null;
   try { lbStorage = window.localStorage; } catch (e) { lbStorage = null; }
@@ -1325,14 +1371,27 @@ const DS_AUDIO = {"ping": ["data:audio/wav;base64,UklGRrQbAABXQVZFZm10IBAAAAABAA
     return res;
   }
   function onPhaseEnter(phase) {
+    // Analytics run-start events (teach/duel are only entered on a fresh run
+    // or rematch, so phase entry == run start).
+    if (phase === "teach") GC.event("play-solo");
+    else if (phase === "duel") GC.event(s.duelVs === "ai" ? "play-ai-" + s.aiDiff : "play-2p");
     if (phase === "score" && recordedPhase !== "score") {
       recordedPhase = "score";
+      GC.event(`finish-solo-${GC.bucket(s.score)}-${s.cleared ? "survived" : "crystal-down"}`);
       recordResult({ name: "FOX", score: s.score, mode: "SOLO",
                      perfects: s.perfects, mapReads: s.mapReads,
                      date: new Date().toISOString() }, true);
     } else if (phase === "duelover" && recordedPhase !== "duelover") {
       recordedPhase = "duelover";
       pendingEntry = null;
+      if (s.duelVs === "ai") {
+        const result = s.winner === 0 ? "win" : s.winner === 1 ? "lose" : "draw";
+        GC.event(`finish-ai-${s.aiDiff}-${GC.bucket(s.players[0].score)}-${result}`);
+      } else {
+        const result = s.winner === 0 ? "p1-win" : s.winner === 1 ? "p2-win" : "draw";
+        const top = Math.max(s.players[0].score, s.players[1].score);
+        GC.event(`finish-2p-${GC.bucket(top)}-${result}`);
+      }
       if (s.winner >= 0) { // draws record nothing
         const P = s.players[s.winner];
         const vsAI = s.duelVs === "ai";
