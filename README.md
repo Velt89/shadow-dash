@@ -52,6 +52,7 @@ The ping patterns are not random. **Junie** (JetBrains' coding agent, guided by 
 - Brake physics tuned from phone playtests: two-phase bite + skid, stop-dead feel, perfect reachable at human reaction times (human-timing bot: 98% perfect/good).
 - Painted original art (painterly dusk rooftops, navy fox with gold scarf; white/blue rival fox), sliced from generated sheets in `assets-src/` by `tools/slice_*.py`.
 - Music is an original loop rendered from real sampled instruments, seamless-loop verified against a bar-line loudness gate.
+- Play analytics via [GoatCounter](https://www.goatcounter.com): cookieless, no personal data, Do Not Track respected, counts only on the public site, and fails silently offline — booth play never depends on it. Events are aggregate only (mode started, score bucket, win/lose).
 
 ## Credits & licensing
 
