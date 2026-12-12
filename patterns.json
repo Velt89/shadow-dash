@@ -1,0 +1,361 @@
+{
+  "version": 1,
+  "generatedBy": "Junie (JetBrains) 2026-12-12",
+  "notes": "Designed ping pattern sequences for Shadow Dash: Dead Stop replacing pure random generation with structured, learnable challenges. The early phase teaches foundational lane rotation, stair climbs, and pincer awareness with generous recovery windows and introductory feints. The mid phase develops feint discipline through feint-then-real same lane traps, fake-out returns, and same-lane doubles. The late phase tests re-rotation velocity and reaction time with rapid cross-map rotation bait and deceptive stair climbs. The finale orchestrates readable high-tempo chaos featuring controlled double-feint misdirection, blitz pincers, and fast recovery demands while remaining balanced and fair.",
+  "phases": {
+    "early": {
+      "kills": [0, 4],
+      "patterns": [
+        {
+          "name": "stair_climb_intro",
+          "intent": "Teaches fundamental stair climb lane rotation across ascending lanes 0 through 3.",
+          "steps": [
+            { "lane": 0, "type": "real", "gap": 1.40 },
+            { "lane": 1, "type": "real", "gap": 1.35 },
+            { "lane": 2, "type": "real", "gap": 1.30 },
+            { "lane": 3, "type": "real", "gap": 1.25 }
+          ]
+        },
+        {
+          "name": "reverse_stair_sweep",
+          "intent": "Reinforces reverse stair climb tracking from outer lane 3 down to lane 0.",
+          "steps": [
+            { "lane": 3, "type": "real", "gap": 1.40 },
+            { "lane": 2, "type": "real", "gap": 1.35 },
+            { "lane": 1, "type": "real", "gap": 1.30 },
+            { "lane": 0, "type": "real", "gap": 1.25 }
+          ]
+        },
+        {
+          "name": "pincer_wide_switch",
+          "intent": "Introduces pincer rotation alternating across outer extremes 0 and 3.",
+          "steps": [
+            { "lane": 0, "type": "real", "gap": 1.40 },
+            { "lane": 3, "type": "real", "gap": 1.35 },
+            { "lane": 0, "type": "real", "gap": 1.30 },
+            { "lane": 3, "type": "real", "gap": 1.25 }
+          ]
+        },
+        {
+          "name": "same_lane_double_anchor",
+          "intent": "Teaches same-lane double brake timing before rotating across to lane 2.",
+          "steps": [
+            { "lane": 1, "type": "real", "gap": 1.35 },
+            { "lane": 1, "type": "real", "gap": 1.25 },
+            { "lane": 2, "type": "real", "gap": 1.30 },
+            { "lane": 3, "type": "real", "gap": 1.25 },
+            { "lane": 0, "type": "real", "gap": 1.30 }
+          ]
+        },
+        {
+          "name": "gentle_feint_recognition",
+          "intent": "Introduces feint discipline by inserting a hollow ping between central dashes.",
+          "steps": [
+            { "lane": 2, "type": "real", "gap": 1.35 },
+            { "lane": 1, "type": "feint", "gap": 1.25 },
+            { "lane": 2, "type": "real", "gap": 1.30 },
+            { "lane": 0, "type": "real", "gap": 1.25 },
+            { "lane": 3, "type": "real", "gap": 1.30 }
+          ]
+        },
+        {
+          "name": "cross_map_rotation_bait_early",
+          "intent": "Tests cross-map rotation bait with far side feint on lane 3 and near side confirmation on lane 1.",
+          "steps": [
+            { "lane": 0, "type": "real", "gap": 1.40 },
+            { "lane": 3, "type": "feint", "gap": 1.25 },
+            { "lane": 1, "type": "real", "gap": 1.30 },
+            { "lane": 2, "type": "real", "gap": 1.25 },
+            { "lane": 3, "type": "real", "gap": 1.30 }
+          ]
+        },
+        {
+          "name": "fake_out_return_early",
+          "intent": "Introduces fake-out return with initial strike on lane 2, decoy on lane 0, and recovery back to lane 2.",
+          "steps": [
+            { "lane": 2, "type": "real", "gap": 1.35 },
+            { "lane": 0, "type": "feint", "gap": 1.25 },
+            { "lane": 2, "type": "real", "gap": 1.30 },
+            { "lane": 1, "type": "real", "gap": 1.25 },
+            { "lane": 0, "type": "real", "gap": 1.30 }
+          ]
+        },
+        {
+          "name": "feint_then_real_same_lane_intro",
+          "intent": "Teaches feint-then-real same lane awareness on lane 1 following an opening dash on lane 0.",
+          "steps": [
+            { "lane": 0, "type": "real", "gap": 1.35 },
+            { "lane": 1, "type": "feint", "gap": 1.25 },
+            { "lane": 1, "type": "real", "gap": 1.30 },
+            { "lane": 3, "type": "real", "gap": 1.25 },
+            { "lane": 2, "type": "real", "gap": 1.30 }
+          ]
+        }
+      ]
+    },
+    "mid": {
+      "kills": [5, 11],
+      "patterns": [
+        {
+          "name": "feint_then_real_same_lane_mid",
+          "intent": "Punishes ignoring hollow pings with a feint-then-real same lane attack on lane 2.",
+          "steps": [
+            { "lane": 2, "type": "feint", "gap": 1.15 },
+            { "lane": 2, "type": "real", "gap": 1.10 },
+            { "lane": 0, "type": "real", "gap": 1.15 },
+            { "lane": 3, "type": "real", "gap": 1.10 },
+            { "lane": 1, "type": "real", "gap": 1.15 }
+          ]
+        },
+        {
+          "name": "fake_out_return_mid",
+          "intent": "Tests fake-out return where opposite wing 3 feints before returning to strike wing 0.",
+          "steps": [
+            { "lane": 0, "type": "real", "gap": 1.20 },
+            { "lane": 3, "type": "feint", "gap": 1.10 },
+            { "lane": 0, "type": "real", "gap": 1.15 },
+            { "lane": 2, "type": "real", "gap": 1.10 },
+            { "lane": 1, "type": "real", "gap": 1.15 }
+          ]
+        },
+        {
+          "name": "cross_map_rotation_bait_mid",
+          "intent": "Deploys cross-map rotation bait with feint far side on lane 0 and real near side on lane 2.",
+          "steps": [
+            { "lane": 3, "type": "real", "gap": 1.15 },
+            { "lane": 0, "type": "feint", "gap": 1.05 },
+            { "lane": 2, "type": "real", "gap": 1.15 },
+            { "lane": 1, "type": "real", "gap": 1.10 },
+            { "lane": 0, "type": "real", "gap": 1.15 }
+          ]
+        },
+        {
+          "name": "pincer_feint_collapse",
+          "intent": "Tests pincer judgment alternating extremes 0 and 3 with an edge feint.",
+          "steps": [
+            { "lane": 3, "type": "real", "gap": 1.20 },
+            { "lane": 0, "type": "feint", "gap": 1.10 },
+            { "lane": 0, "type": "real", "gap": 1.15 },
+            { "lane": 3, "type": "real", "gap": 1.10 },
+            { "lane": 1, "type": "real", "gap": 1.15 }
+          ]
+        },
+        {
+          "name": "same_lane_double_split",
+          "intent": "Combines same-lane double stop on lane 1 with a mid-sequence decoy feint.",
+          "steps": [
+            { "lane": 1, "type": "real", "gap": 1.15 },
+            { "lane": 1, "type": "real", "gap": 1.10 },
+            { "lane": 2, "type": "feint", "gap": 1.10 },
+            { "lane": 3, "type": "real", "gap": 1.15 },
+            { "lane": 0, "type": "real", "gap": 1.10 }
+          ]
+        },
+        {
+          "name": "stair_climb_hesitation",
+          "intent": "Executes a stair climb progression interrupted by a hollow step on lane 1.",
+          "steps": [
+            { "lane": 0, "type": "real", "gap": 1.15 },
+            { "lane": 1, "type": "feint", "gap": 1.10 },
+            { "lane": 2, "type": "real", "gap": 1.15 },
+            { "lane": 3, "type": "real", "gap": 1.10 },
+            { "lane": 1, "type": "real", "gap": 1.15 }
+          ]
+        },
+        {
+          "name": "alternating_bait_pivot",
+          "intent": "Tests rapid filtering across two feints interleaved with central real drones.",
+          "steps": [
+            { "lane": 2, "type": "real", "gap": 1.15 },
+            { "lane": 0, "type": "feint", "gap": 1.10 },
+            { "lane": 1, "type": "real", "gap": 1.10 },
+            { "lane": 3, "type": "feint", "gap": 1.10 },
+            { "lane": 2, "type": "real", "gap": 1.15 },
+            { "lane": 0, "type": "real", "gap": 1.10 }
+          ]
+        }
+      ]
+    },
+    "late": {
+      "kills": [12, 19],
+      "patterns": [
+        {
+          "name": "rapid_cross_map_bait_late",
+          "intent": "Tests speed of re-rotation under high-speed cross-map rotation bait across outer flanks.",
+          "steps": [
+            { "lane": 0, "type": "feint", "gap": 0.95 },
+            { "lane": 3, "type": "real", "gap": 0.90 },
+            { "lane": 1, "type": "feint", "gap": 0.95 },
+            { "lane": 2, "type": "real", "gap": 0.90 },
+            { "lane": 0, "type": "real", "gap": 0.95 },
+            { "lane": 1, "type": "real", "gap": 0.90 }
+          ]
+        },
+        {
+          "name": "feint_then_real_double_strike",
+          "intent": "Tests rapid re-engagement against feint-then-real same lane followed by a same-lane double.",
+          "steps": [
+            { "lane": 1, "type": "feint", "gap": 0.95 },
+            { "lane": 1, "type": "real", "gap": 0.90 },
+            { "lane": 2, "type": "real", "gap": 0.95 },
+            { "lane": 2, "type": "real", "gap": 0.90 },
+            { "lane": 0, "type": "feint", "gap": 0.95 },
+            { "lane": 3, "type": "real", "gap": 0.90 }
+          ]
+        },
+        {
+          "name": "pincer_fake_out_return_late",
+          "intent": "Tests extreme pincer lane switching combined with a fake-out return trap.",
+          "steps": [
+            { "lane": 3, "type": "real", "gap": 0.95 },
+            { "lane": 0, "type": "feint", "gap": 0.90 },
+            { "lane": 3, "type": "real", "gap": 0.95 },
+            { "lane": 1, "type": "real", "gap": 0.90 },
+            { "lane": 2, "type": "feint", "gap": 0.95 },
+            { "lane": 0, "type": "real", "gap": 0.90 }
+          ]
+        },
+        {
+          "name": "deceptive_stair_climb_late",
+          "intent": "Executes a deceptive stair climb sequence masked by interleaved hollow pings.",
+          "steps": [
+            { "lane": 0, "type": "real", "gap": 0.95 },
+            { "lane": 1, "type": "feint", "gap": 0.90 },
+            { "lane": 2, "type": "real", "gap": 0.90 },
+            { "lane": 3, "type": "feint", "gap": 0.95 },
+            { "lane": 1, "type": "real", "gap": 0.90 },
+            { "lane": 3, "type": "real", "gap": 0.90 }
+          ]
+        },
+        {
+          "name": "double_anchor_pincer_late",
+          "intent": "Tests braking accuracy on a same-lane double followed by a pincer cross-board pivot.",
+          "steps": [
+            { "lane": 0, "type": "real", "gap": 0.95 },
+            { "lane": 0, "type": "real", "gap": 0.85 },
+            { "lane": 3, "type": "feint", "gap": 0.95 },
+            { "lane": 2, "type": "real", "gap": 0.90 },
+            { "lane": 1, "type": "real", "gap": 0.90 }
+          ]
+        },
+        {
+          "name": "zig_zag_feint_trap",
+          "intent": "Tests rapid zig-zag traversal with feint-then-real same lane on the closing strike.",
+          "steps": [
+            { "lane": 2, "type": "real", "gap": 0.95 },
+            { "lane": 0, "type": "feint", "gap": 0.90 },
+            { "lane": 3, "type": "real", "gap": 0.90 },
+            { "lane": 1, "type": "feint", "gap": 0.95 },
+            { "lane": 1, "type": "real", "gap": 0.90 },
+            { "lane": 2, "type": "real", "gap": 0.90 }
+          ]
+        },
+        {
+          "name": "wing_assault_feint_filter",
+          "intent": "Demands quick wing filtering between outer real pings and inner hollow decoys.",
+          "steps": [
+            { "lane": 3, "type": "real", "gap": 0.95 },
+            { "lane": 2, "type": "feint", "gap": 0.90 },
+            { "lane": 0, "type": "real", "gap": 0.95 },
+            { "lane": 1, "type": "real", "gap": 0.90 },
+            { "lane": 2, "type": "real", "gap": 0.90 }
+          ]
+        }
+      ]
+    },
+    "finale": {
+      "kills": [20, 999],
+      "patterns": [
+        {
+          "name": "double_feint_misdirection_finale",
+          "intent": "Tests holding nerve against a double-feint misdirection before stopping real threats.",
+          "steps": [
+            { "lane": 0, "type": "feint", "gap": 0.85 },
+            { "lane": 3, "type": "feint", "gap": 0.85 },
+            { "lane": 1, "type": "real", "gap": 0.85 },
+            { "lane": 2, "type": "real", "gap": 0.80 },
+            { "lane": 0, "type": "real", "gap": 0.85 },
+            { "lane": 3, "type": "real", "gap": 0.80 }
+          ]
+        },
+        {
+          "name": "feint_then_real_pincer_blitz",
+          "intent": "Tests intense pincer defense with feint-then-real same lane on opposing boundaries.",
+          "steps": [
+            { "lane": 0, "type": "feint", "gap": 0.85 },
+            { "lane": 0, "type": "real", "gap": 0.80 },
+            { "lane": 3, "type": "feint", "gap": 0.85 },
+            { "lane": 3, "type": "real", "gap": 0.80 },
+            { "lane": 1, "type": "real", "gap": 0.85 },
+            { "lane": 2, "type": "real", "gap": 0.80 }
+          ]
+        },
+        {
+          "name": "fake_out_return_double_strike",
+          "intent": "Combines a fake-out return with a high-tempo same-lane double strike.",
+          "steps": [
+            { "lane": 1, "type": "real", "gap": 0.85 },
+            { "lane": 2, "type": "feint", "gap": 0.85 },
+            { "lane": 1, "type": "real", "gap": 0.80 },
+            { "lane": 3, "type": "real", "gap": 0.85 },
+            { "lane": 3, "type": "real", "gap": 0.80 },
+            { "lane": 0, "type": "feint", "gap": 0.85 },
+            { "lane": 2, "type": "real", "gap": 0.85 }
+          ]
+        },
+        {
+          "name": "stair_climb_shatter",
+          "intent": "Tests stair climb tracking broken by deceptive hollow pivots and rapid resets.",
+          "steps": [
+            { "lane": 0, "type": "real", "gap": 0.85 },
+            { "lane": 1, "type": "feint", "gap": 0.85 },
+            { "lane": 2, "type": "real", "gap": 0.80 },
+            { "lane": 3, "type": "feint", "gap": 0.85 },
+            { "lane": 0, "type": "real", "gap": 0.85 },
+            { "lane": 1, "type": "real", "gap": 0.80 }
+          ]
+        },
+        {
+          "name": "cross_map_double_feint_trap",
+          "intent": "Challenges split-second recognition during a double-feint wing trap followed by inner strikes.",
+          "steps": [
+            { "lane": 3, "type": "feint", "gap": 0.85 },
+            { "lane": 0, "type": "feint", "gap": 0.85 },
+            { "lane": 2, "type": "real", "gap": 0.80 },
+            { "lane": 1, "type": "real", "gap": 0.85 },
+            { "lane": 3, "type": "real", "gap": 0.80 },
+            { "lane": 0, "type": "real", "gap": 0.85 }
+          ]
+        },
+        {
+          "name": "whirlwind_double_strike_pivot",
+          "intent": "Tests high-speed re-rotation across same-lane double anchors and cross-map rotation bait.",
+          "steps": [
+            { "lane": 2, "type": "real", "gap": 0.85 },
+            { "lane": 2, "type": "real", "gap": 0.80 },
+            { "lane": 0, "type": "feint", "gap": 0.85 },
+            { "lane": 1, "type": "real", "gap": 0.85 },
+            { "lane": 3, "type": "feint", "gap": 0.85 },
+            { "lane": 0, "type": "real", "gap": 0.80 }
+          ]
+        },
+        {
+          "name": "full_court_feint_gauntlet",
+          "intent": "Demands peak map-reading speed against alternating feints and perimeter dashes.",
+          "steps": [
+            { "lane": 3, "type": "real", "gap": 0.85 },
+            { "lane": 1, "type": "feint", "gap": 0.85 },
+            { "lane": 0, "type": "real", "gap": 0.80 },
+            { "lane": 2, "type": "feint", "gap": 0.85 },
+            { "lane": 3, "type": "real", "gap": 0.80 },
+            { "lane": 2, "type": "real", "gap": 0.85 }
+          ]
+        }
+      ]
+    }
+  },
+  "duel": {
+    "gapScale": 1.15,
+    "notes": "Duel mode applies gapScale 1.15 to all pattern timings, allowing players breathing room to read the shared minimap and react to opponent-sent counter-feints without lowering drone collision precision."
+  }
+}

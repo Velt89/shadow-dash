@@ -1,0 +1,50 @@
+{
+  "music-b-lofi": {
+    "bpm": 84,
+    "min_bar_ratio": 0.941,
+    "bar_gate_pass": true,
+    "bar_line_ratios": [
+      1.344,
+      0.964,
+      1.009,
+      0.991,
+      1.141,
+      0.941,
+      1.034,
+      0.975
+    ],
+    "seam_delta": 0.02861
+  },
+  "music-c-cinematic": {
+    "bpm": 112,
+    "min_bar_ratio": 0.891,
+    "bar_gate_pass": true,
+    "bar_line_ratios": [
+      1.217,
+      0.891,
+      1.058,
+      0.997,
+      1.039,
+      0.936,
+      1.003,
+      0.913
+    ],
+    "seam_delta": 0.01038
+  },
+  "music-d-phonk": {
+    "bpm": 140,
+    "min_bar_ratio": 0.885,
+    "bar_gate_pass": true,
+    "bar_line_ratios": [
+      1.483,
+      0.982,
+      0.885,
+      1.086,
+      1.092,
+      1.0,
+      0.997,
+      1.0
+    ],
+    "seam_delta": 0.02066
+  }
+}

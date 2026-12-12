@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Shadow Dash: Dead Stop</title>
+<link rel="icon" href="data:,">
+<script>
+  // Public play URL; the QR code on title/score screens regenerates from this constant.
+  const PLAY_URL = "https://velt89.github.io/shadow-dash/";
+</script>
+<style>
+  html,body{margin:0;padding:0;background:#0a0e24;height:100dvh;overflow:hidden;font-family:Verdana,Geneva,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+  #wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);aspect-ratio:16/9;width:min(100vw,177.78dvh);height:min(100dvh,56.25vw);container-type:size}
+  canvas{display:block;width:100%;height:100%}
+  .gbtn{position:absolute;cursor:pointer;border:none;background:transparent;padding:0;color:#3a2200;font-weight:900;text-shadow:0 1px 0 rgba(255,255,255,.65)}
+  #brakeBtn{left:50%;transform:translateX(-50%);bottom:2.2%;width:15.5%;aspect-ratio:1;background-size:contain;background-repeat:no-repeat;background-position:center;display:none;flex-direction:column;align-items:center;justify-content:center}
+  #brakeBtn .bl{font-size:clamp(15px,2.6vw,30px);letter-spacing:1px;line-height:1}
+  #brakeBtn .bs{font-size:clamp(7px,1vw,11px);letter-spacing:1px;opacity:.75}
+  #brakeBtn.armed{filter:brightness(1.18) drop-shadow(0 0 14px rgba(255,217,94,.85))}
+  #brakeBtn:active{transform:translateX(-50%) scale(.96)}
+  #flashBtn{left:59.5%;bottom:3.4%;width:7.5%;aspect-ratio:1;background-size:contain;background-repeat:no-repeat;background-position:center;display:none;align-items:flex-end;justify-content:center}
+  #flashBtn .fc{font-size:clamp(11px,1.7vw,20px);color:#fff3cf;text-shadow:0 1px 3px #000;margin-bottom:6%}
+  /* Title buttons: label + plain player-count subtitle, sized in cqw
+     (stage-relative) so text stays inside the plate at any viewport. */
+  #startBtn,#duelBtn,#humanBtn{white-space:nowrap;bottom:3.2%;width:26%;height:13.5%;flex-direction:column;gap:.2cqw;align-items:center;justify-content:center;background-size:100% 100%;background-repeat:no-repeat;text-shadow:0 2px 4px rgba(0,0,0,.7)}
+  #startBtn{left:6%;display:flex;color:#ffe95e}
+  #duelBtn{left:37%;display:none;color:#9fd8ff}
+  #humanBtn{left:68%;display:none;color:#ffd9a0}
+  #startBtn:active,#duelBtn:active,#humanBtn:active{transform:scale(.97)}
+  .tl{font-size:2.55cqw;letter-spacing:.14cqw;line-height:1.05}
+  .tsub{font-size:1.42cqw;font-weight:700;letter-spacing:.04cqw;line-height:1.1;color:#fff3cf;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+  .diffBtn{white-space:nowrap;bottom:5%;width:20%;height:11%;display:none;align-items:center;justify-content:center;background-size:100% 100%;background-repeat:no-repeat;font-size:clamp(14px,2.6vw,30px);letter-spacing:2px;color:#bcd6ff;text-shadow:0 2px 4px rgba(0,0,0,.7)}
+  .diffBtn:active{transform:scale(.97)}
+  .diffBtn.sel{color:#ffe95e;filter:brightness(1.25) drop-shadow(0 0 12px rgba(255,217,94,.8))}
+  #rookieBtn{left:12%}
+  #proBtn{left:68%}
+  #soloBtn{white-space:nowrap;left:51%;bottom:5%;width:26%;height:11%;display:none;align-items:center;justify-content:center;background-size:100% 100%;background-repeat:no-repeat;font-size:clamp(18px,3.4vw,38px);letter-spacing:2px;color:#ffe95e;text-shadow:0 2px 4px rgba(0,0,0,.7)}
+  #soloBtn:active{transform:scale(.97)}
+  .brakeP{bottom:2.2%;width:13.5%;aspect-ratio:1;background-size:contain;background-repeat:no-repeat;background-position:center;display:none;flex-direction:column;align-items:center;justify-content:center}
+  .brakeP .bl{font-size:clamp(14px,2.4vw,28px);letter-spacing:1px;line-height:1}
+  .brakeP .bs{font-size:clamp(7px,1vw,11px);letter-spacing:1px;opacity:.75}
+  #brake1{left:1.2%}
+  #brake2{right:1.2%;filter:hue-rotate(185deg) saturate(1.15)}
+  #brake1.armed{filter:brightness(1.18) drop-shadow(0 0 14px rgba(255,217,94,.85))}
+  #brake2.armed{filter:hue-rotate(185deg) saturate(1.15) brightness(1.25) drop-shadow(0 0 14px rgba(87,180,255,.9))}
+  .brakeP:active{transform:scale(.96)}
+  .flashP{bottom:24%;width:6.5%;aspect-ratio:1;background-size:contain;background-repeat:no-repeat;background-position:center;display:none;align-items:flex-end;justify-content:center}
+  .flashP .fc{font-size:clamp(11px,1.7vw,20px);color:#fff3cf;text-shadow:0 1px 3px #000;margin-bottom:6%}
+  #flash1{left:2.6%}
+  #flash2{right:2.6%}
+  /* Leaderboard initials entry: booth-fast, never blocks flow (SKIP or idle
+     reset keeps the auto-saved FOX entry). */
+  #initials{position:absolute;left:50%;transform:translateX(-50%);bottom:18.5%;display:none;align-items:center;gap:1cqw;z-index:6;background:rgba(10,16,44,.92);border:2px solid #d9b45b;border-radius:12px;padding:1.1cqw 1.6cqw;box-shadow:0 4px 18px rgba(0,0,0,.6)}
+  #initials .il{color:#ffe95e;font-weight:900;font-size:1.7cqw;letter-spacing:.06cqw;white-space:nowrap}
+  #initialsInput{width:9cqw;font-size:2.6cqw;font-weight:900;letter-spacing:.5cqw;text-align:center;text-transform:uppercase;color:#fff3cf;background:rgba(255,255,255,.08);border:2px solid #d9b45b;border-radius:8px;padding:.3cqw 0;outline:none;font-family:Verdana,Geneva,sans-serif}
+  #initials button{cursor:pointer;border:2px solid #d9b45b;border-radius:8px;background:rgba(245,166,35,.18);color:#ffe9a8;font-weight:900;font-size:1.55cqw;letter-spacing:.08cqw;padding:.55cqw 1.2cqw;font-family:Verdana,Geneva,sans-serif}
+  #initials button:active{transform:scale(.96)}
+  #muteBtn{position:absolute;top:15.5%;right:1.2%;width:42px;height:42px;border-radius:50%;border:2px solid #d9b45b;background:rgba(16,22,52,.85);color:#ffe9a8;font-size:19px;cursor:pointer;z-index:5}
+  #rotate{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,10,30,.94);color:#ffe9a8;text-align:center;z-index:9;padding:20px}
+  #rotate .big{font-size:30px;font-weight:900;letter-spacing:2px;margin-bottom:12px}
+  #rotate .sub{font-size:16px;color:#9fd8ff}
+  @media (orientation:portrait){#rotate{display:flex}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720"></canvas>
+  <button id="startBtn" class="gbtn"><span class="tl">START</span><span class="tsub">1 player · solo</span></button>
+  <button id="duelBtn" class="gbtn"><span class="tl">DUEL vs AI</span><span class="tsub">1 player vs AI fox</span></button>
+  <button id="humanBtn" class="gbtn"><span class="tl">2P HUMAN</span><span class="tsub">2 players · 1 screen</span></button>
+  <button id="rookieBtn" class="gbtn diffBtn">ROOKIE</button>
+  <button id="proBtn" class="gbtn diffBtn">PRO</button>
+  <button id="soloBtn" class="gbtn">SOLO</button>
+  <button id="brakeBtn" class="gbtn"><span class="bl">BRAKE</span><span class="bs">TAP TO STOP</span></button>
+  <button id="flashBtn" class="gbtn"><span class="fc">×1</span></button>
+  <button id="brake1" class="gbtn brakeP"><span class="bl">BRAKE</span><span class="bs">P1 · TAP</span></button>
+  <button id="brake2" class="gbtn brakeP"><span class="bl">BRAKE</span><span class="bs">P2 · TAP</span></button>
+  <button id="flash1" class="gbtn flashP"><span class="fc">×1</span></button>
+  <button id="flash2" class="gbtn flashP"><span class="fc">×1</span></button>
+  <div id="initials"><span class="il" id="initialsLabel">NEW BEST! YOUR INITIALS</span><input id="initialsInput" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="FOX"><button id="initialsSave">SAVE</button><button id="initialsSkip">SKIP</button></div>
+  <button id="muteBtn" title="mute">♪</button>
+  <div id="rotate"><div class="big">ROTATE YOUR PHONE</div><div class="sub">Shadow Dash: Dead Stop plays in landscape —<br>watch the map, stop in the ring.</div></div>
+</div>
+
+<script id="ds-logic">
+
+// ===== Dead Stop pure logic (headless-testable) — 4-lane rebuild + 2P duel =====
+const DS = (() => {
+  const CONFIG = {
+    W: 1280, H: 720,
+    HOME: { x: 430, y: 540 },
+    CRYSTAL: { x: 833, y: 400 },
+    LANES: [
+      { name: "West",      spawn: { x: -80,  y: 250 } },
+      { name: "NorthWest", spawn: { x: 330,  y: -70 } },
+      { name: "NorthEast", spawn: { x: 1090, y: -70 } },
+      { name: "East",      spawn: { x: 1360, y: 290 } },
+    ],
+    // Duel geometry mirrors the duel mock: crystals far left/right, foxes
+    // center-left/center-right, shared minimap center-bottom. Each player
+    // defends 4 lanes on their own half; P2 is the mirror of P1.
+    DUEL: [
+      { home: { x: 430, y: 520 }, crystal: { x: 170, y: 350 }, duel: true, lanes: [
+        { name: "West",      spawn: { x: -80, y: 180 } },
+        { name: "NorthWest", spawn: { x: 240, y: -70 } },
+        { name: "North",     spawn: { x: 560, y: -70 } },
+        { name: "SouthWest", spawn: { x: -80, y: 560 } },
+      ] },
+      { home: { x: 850, y: 520 }, crystal: { x: 1110, y: 350 }, duel: true, lanes: [
+        { name: "East",      spawn: { x: 1360, y: 180 } },
+        { name: "NorthEast", spawn: { x: 1040, y: -70 } },
+        { name: "North",     spawn: { x: 720,  y: -70 } },
+        { name: "SouthEast", spawn: { x: 1360, y: 560 } },
+      ] },
+    ],
+    DUEL_SPEED_SCALE: 0.62, // duel lanes are shorter; scale drone speed to keep solo reaction timing
+    DUEL_GAP_SCALE: 1.15,   // shared-map reading load: slightly calmer ping cadence per player
+    RING_U: 0.58,
+    DASH_SPEED: 560, DASH_ACCEL: 3000,
+    // Two-phase brake: paws plant (hard bite), then a short skid — stop dead, no glide.
+    BRAKE_BITE_DECEL: 3600, BRAKE_BITE_T: 0.09, BRAKE_SKID_DECEL: 1400,
+    RETURN_SPEED: 560, COOLDOWN: 0.65,
+    CRYSTAL_HP: 5, SESSION: 75,
+    CONFIRM: 0.55, FIZZLE_T: 1.4,
+    FLASH_PER: 3, FLASH_CAP: 3, BLIND_T: 2.0,
+    TEACH: { droneSpeed: 58, perfectR: 58, goodR: 115 },
+    BASE:  { droneSpeed: 98, perfectR: 38, goodR: 80, feintRatio: 0.14, gap: 1.15 },
+    RAMP:  { speedPerKill: 6.5, speedCap: 205, perfectShrink: 0.7, perfectMin: 24, goodShrink: 1.3, goodMin: 52, feintPerKill: 0.011, feintCap: 0.34, gapShrink: 0.02, gapMin: 0.8 },
+    IDLE_RESET: 10,
+    SCORE: { perfect: 150, good: 80, hpBonus: 100 },
+    // AI opponent (P2 in vs-AI duel): plays through the same actPlayer path
+    // as a human. It cannot tell hollow feints from real pings: with
+    // probability feintFall it gambles early on a hollow ping (and gets
+    // fooled when the ping was fake); otherwise it waits for the drone to
+    // confirm, then rotates after a human-like reaction delay. Brake aim is
+    // ring center + gaussian error, with occasional big misreads.
+    AI: {
+      rookie: { reactMin: 0.28, reactMax: 0.40, brakeSigma: 28, feintFall: 0.60, bigErrP: 0.08, bigErrMul: 2.6 },
+      pro:    { reactMin: 0.19, reactMax: 0.28, brakeSigma: 18, feintFall: 0.35, bigErrP: 0.05, bigErrMul: 2.4 },
+    },
+    AI_DEFAULT_DIFF: "rookie",
+  };
+  const SOLO_GEOM = { home: CONFIG.HOME, crystal: CONFIG.CRYSTAL, lanes: CONFIG.LANES, duel: false };
+  // Ping pattern tables designed by Junie (JetBrains) 2026-12-12, source of
+  // truth patterns.json, inlined by tools/build_deadstop.py. Null/invalid
+  // tables fall back to the original random spawner.
+  const PATTERNS = /*__DS_PATTERNS__*/null;
+  const PATTERN_PHASES = ["early", "mid", "late", "finale"];
+
+  function mulberry(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function laneGeom(lane, geom = SOLO_GEOM) {
+    const sp = geom.lanes[lane].spawn, cr = geom.crystal;
+    const dx = cr.x - sp.x, dy = cr.y - sp.y;
+    const length = Math.hypot(dx, dy);
+    const ring = { x: sp.x + dx * CONFIG.RING_U, y: sp.y + dy * CONFIG.RING_U };
+    let entryU = 1;
+    for (let u = 0; u <= 1; u += 0.005) {
+      const x = sp.x + dx * u, y = sp.y + dy * u;
+      if (x >= 30 && x <= CONFIG.W - 30 && y >= 20 && y <= CONFIG.H - 20) { entryU = u; break; }
+    }
+    return { spawn: sp, crystal: cr, dx, dy, length, ring, entryU };
+  }
+  function ringPoint(lane, geom = SOLO_GEOM) { return laneGeom(lane, geom).ring; }
+  function dronePos(d, geom = SOLO_GEOM) {
+    const g = laneGeom(d.lane, geom);
+    return { x: g.spawn.x + g.dx * d.u, y: g.spawn.y + g.dy * d.u };
+  }
+
+  // One player's full state. The solo game object itself is the solo player
+  // (geom = SOLO_GEOM); duel creates two of these under s.players.
+  function makePlayer(geom, idx = -1) {
+    return {
+      geom, idx,
+      fox: { x: geom.home.x, y: geom.home.y, v: 0, state: "idle", stateT: 0, runPhase: 0, lane: -1, dirx: geom === CONFIG.DUEL[1] ? -1 : 1, diry: 0, dashDist: 0, maxDash: 0 },
+      pings: [], drones: [], pingTimer: 0.4,
+      crystalHP: CONFIG.CRYSTAL_HP,
+      score: 0, combo: 0, bestCombo: 0, perfects: 0, kills: 0, mapReads: 0, misses: 0,
+      flashCharges: 0, perfectsSinceFlash: 0,
+      lastStop: null, lastStopT: -9, lastMapReadT: -9, feintFlash: null, feintSentT: -9,
+      lastLane: -1,
+      pat: { phase: null, bag: [], steps: null, idx: 0, name: "" },
+    };
+  }
+  function resetPlayer(P) {
+    const fresh = makePlayer(P.geom, P.idx);
+    for (const k of Object.keys(fresh)) P[k] = fresh[k];
+  }
+
+  function createGame(seed = 12345) {
+    const s = {
+      phase: "title", mode: "solo", time: 0, playT: 0, idleTime: 0, cleared: false,
+      teachStep: 0, teachT: 0, teachHint: "", teachFakeSpawned: false, teachRealAt: -1, teachRealSpawned: false,
+      shake: 0, nextDroneId: 1,
+      players: null, winner: -1, winReason: "",
+      seed, duelVs: "human", aiDiff: CONFIG.AI_DEFAULT_DIFF, ai: null,
+      rng: mulberry(seed), events: [],
+    };
+    Object.assign(s, makePlayer(SOLO_GEOM));
+    return s;
+  }
+
+  function emit(s, P, name) {
+    if (s.mode === "duel" && P && P.idx >= 0) s.events.push({ e: name, p: P.idx });
+    else s.events.push(name);
+  }
+
+  function difficulty(P) {
+    const k = P.kills, R = CONFIG.RAMP, B = CONFIG.BASE;
+    const scale = P.geom.duel ? CONFIG.DUEL_SPEED_SCALE : 1;
+    return {
+      droneSpeed: Math.min(R.speedCap, B.droneSpeed + R.speedPerKill * k) * scale,
+      perfectR: Math.max(R.perfectMin, B.perfectR - R.perfectShrink * k),
+      goodR: Math.max(R.goodMin, B.goodR - R.goodShrink * k),
+      feintRatio: Math.min(R.feintCap, B.feintRatio + R.feintPerKill * k),
+      gap: Math.max(R.gapMin, B.gap - R.gapShrink * k) * (P.geom.duel ? CONFIG.DUEL_GAP_SCALE : 1),
+      maxDrones: k >= 9 ? 2 : 1,
+    };
+  }
+
+  function createPing(s, P, lane, fake, teach, sentBy = -1) {
+    P.pings.push({ lane, fake: !!fake, teach: !!teach, t: 0, confirmed: false, sentBy });
+    emit(s, P, "feintping"); // every ping starts hollow
+    P.lastLane = lane;
+  }
+  function spawnDrone(s, P, lane, teach) {
+    const speed = teach ? CONFIG.TEACH.droneSpeed : difficulty(P).droneSpeed;
+    P.drones.push({ id: s.nextDroneId++, lane, u: 0, speed, alive: true, teach: !!teach, blindT: 0 });
+    emit(s, P, "ping"); // solid
+  }
+  function pickLane(s, P) {
+    let lane = (s.rng() * 4) | 0;
+    if (lane === P.lastLane && s.rng() < 0.7) lane = (lane + 1 + ((s.rng() * 3) | 0)) % 4;
+    return lane;
+  }
+
+  function startRun(s) {
+    s.mode = "solo"; s.phase = "teach"; s.time = 0; s.playT = 0; s.idleTime = 0; s.cleared = false;
+    resetPlayer(s);
+    s.teachStep = 0; s.teachT = 0; s.teachHint = ""; s.teachFakeSpawned = false; s.teachRealAt = -1; s.teachRealSpawned = false;
+    s.shake = 0;
+    createPing(s, s, 0, false, true);
+    s.events.push("start");
+  }
+
+  // ---- duel lifecycle ----
+  function makeAI(s) {
+    return {
+      rng: mulberry((s.seed ^ 0x9e3779b9) >>> 0),
+      seenPings: new Set(), seenDrones: new Set(),
+      plan: null, brakeErr: 0,
+      stats: { feintsFaced: 0, feintsFallen: 0, earlyDashes: 0, dashes: 0, flashes: 0 },
+    };
+  }
+  function startDuelHowto(s, vs = "human", diff = null) {
+    s.mode = "duel"; s.phase = "duelhowto"; s.idleTime = 0; s.time = 0; s.playT = 0;
+    s.duelVs = vs === "ai" ? "ai" : "human";
+    if (diff && CONFIG.AI[diff]) s.aiDiff = diff;
+    s.players = [makePlayer(CONFIG.DUEL[0], 0), makePlayer(CONFIG.DUEL[1], 1)];
+    s.winner = -1; s.winReason = "";
+  }
+  function startDuel(s) {
+    s.mode = "duel"; s.phase = "duel"; s.time = 0; s.playT = 0; s.idleTime = 0;
+    s.players = [makePlayer(CONFIG.DUEL[0], 0), makePlayer(CONFIG.DUEL[1], 1)];
+    s.players[0].pingTimer = 0.9;
+    s.players[1].pingTimer = 1.35; // stagger first pings so the shared map reads clean
+    s.ai = s.duelVs === "ai" ? makeAI(s) : null;
+    s.winner = -1; s.winReason = ""; s.shake = 0;
+    s.events.push("start");
+  }
+  function toTitle(s) {
+    s.mode = "solo"; s.phase = "title"; s.idleTime = 0; s.players = null; s.winner = -1; s.ai = null;
+    resetPlayer(s);
+  }
+
+  // ---- AI opponent brain (P2 in vs-AI duel) ----
+  // Observes only what a human sees: hollow pings appear, then either confirm
+  // into a drone or fizzle. The early-gamble roll is made blind (same odds
+  // for real and fake pings), so feint falls are honest mistakes, and its
+  // perfect stops send feints back through the normal mechanic.
+  function aiThink(s) {
+    const ai = s.ai, P = s.players[1], prm = CONFIG.AI[s.aiDiff];
+    const foxFree = P.fox.state === "idle" || P.fox.state === "return";
+    const react = () => prm.reactMin + ai.rng() * (prm.reactMax - prm.reactMin);
+
+    for (const p of P.pings) {
+      if (ai.seenPings.has(p)) continue;
+      ai.seenPings.add(p);
+      if (p.fake) ai.stats.feintsFaced++;
+      if (!ai.plan && ai.rng() < prm.feintFall) {
+        ai.plan = { lane: p.lane, at: s.time + react(), early: true, fake: p.fake };
+      }
+    }
+    for (const p of ai.seenPings) if (!P.pings.includes(p)) ai.seenPings.delete(p);
+    for (const d of P.drones) {
+      if (ai.seenDrones.has(d.id)) continue;
+      ai.seenDrones.add(d.id);
+      if (!ai.plan) ai.plan = { lane: d.lane, at: s.time + react(), early: false, fake: false };
+    }
+
+    if (P.flashCharges > 0 && P.drones.length >= 2) {
+      actPlayer(s, 1, { type: "flash" }, true);
+      ai.stats.flashes++;
+    }
+
+    if (ai.plan) {
+      const plan = ai.plan;
+      // early gamble expires if the ping fizzled while the fox was busy —
+      // a human would not still chase a revealed fake
+      if (plan.early && s.time > plan.at + 0.6
+          && !P.pings.some(p => p.lane === plan.lane)
+          && !P.drones.some(d => d.lane === plan.lane)) {
+        ai.plan = null;
+      } else if (foxFree && s.time >= plan.at) {
+        if (!plan.early && !P.drones.some(d => d.lane === plan.lane)) {
+          ai.plan = null; // target already gone
+        } else {
+          if (plan.fake) ai.stats.feintsFallen++;
+          if (plan.early) ai.stats.earlyDashes++;
+          ai.stats.dashes++;
+          const u = Math.max(ai.rng(), 1e-9);
+          let err = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * ai.rng()) * prm.brakeSigma;
+          if (ai.rng() < prm.bigErrP) err *= prm.bigErrMul;
+          ai.brakeErr = err;
+          ai.plan = null;
+          actPlayer(s, 1, { type: "lane", lane: plan.lane }, true);
+        }
+      }
+    }
+
+    if (P.fox.state === "dash") {
+      const ring = ringPoint(P.fox.lane, P.geom);
+      const remain = (ring.x - P.fox.x) * P.fox.dirx + (ring.y - P.fox.y) * P.fox.diry;
+      if (slideDistance(P.fox.v) >= remain - ai.brakeErr) actPlayer(s, 1, { type: "brake" }, true);
+    }
+  }
+  function finishDuel(s, reason) {
+    if (reason === "time") {
+      for (const P of s.players) P.score += P.crystalHP * CONFIG.SCORE.hpBonus;
+      s.winner = s.players[0].score === s.players[1].score ? -1
+        : (s.players[0].score > s.players[1].score ? 0 : 1);
+    }
+    s.winReason = reason;
+    s.phase = "duelover"; s.idleTime = 0;
+    s.events.push("gameover");
+  }
+  // Perfect stop in duel: a hollow feint lands on the opponent's side of the
+  // shared minimap, indistinguishable from a natural feint.
+  function sendFeint(s, P) {
+    const opp = s.players[1 - P.idx];
+    P.feintSentT = s.time;
+    if (opp.pings.length < 2) createPing(s, opp, pickLane(s, opp), true, false, P.idx);
+    emit(s, P, "feintsent");
+  }
+
+  function startDash(s, P, lane) {
+    const f = P.fox, ring = ringPoint(lane, P.geom);
+    const dx = ring.x - f.x, dy = ring.y - f.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    f.dirx = dx / dist; f.diry = dy / dist;
+    f.lane = lane; f.dashDist = 0; f.maxDash = dist + 200;
+    f.state = "dash"; f.stateT = 0;
+    emit(s, P, "dash");
+  }
+
+  function judgeStop(s, P) {
+    const f = P.fox;
+    const drone = P.drones.find(d => d.alive && d.lane === f.lane);
+    if (!drone) {
+      // whiff: rotated to a lane with no drone (feint chase or empty lane)
+      P.misses++; P.combo = 0;
+      const wasFeint = P.feintFlash && P.feintFlash.lane === f.lane || P.pings.some(p => p.fake && p.lane === f.lane);
+      P.lastStop = { quality: "whiff", lane: f.lane, mapRead: false, feint: !!wasFeint };
+      P.lastStopT = s.time;
+      if (s.mode === "solo" && s.phase === "teach" && s.teachStep === 3) s.teachHint = "fake";
+      emit(s, P, "spray");
+      f.state = "cooldown"; f.stateT = 0;
+      return;
+    }
+    const teach = drone.teach;
+    const d = teach ? CONFIG.TEACH : difficulty(P);
+    const ring = ringPoint(f.lane, P.geom);
+    const dist = Math.hypot(f.x - ring.x, f.y - ring.y);
+    const mapRead = drone.u < laneGeom(f.lane, P.geom).entryU;
+    let quality = "miss";
+    if (dist <= d.perfectR) quality = "perfect";
+    else if (dist <= d.goodR) quality = "good";
+    P.lastStop = { quality, lane: f.lane, dist: Math.round(dist), mapRead: !!mapRead && quality !== "miss" };
+    P.lastStopT = s.time;
+    if (quality === "miss") {
+      P.misses++; P.combo = 0;
+      emit(s, P, "spray");
+      f.state = "cooldown"; f.stateT = 0;
+      return;
+    }
+    drone.alive = false;
+    P.drones = P.drones.filter(x => x.alive);
+    P.kills++;
+    let pts = quality === "perfect" ? CONFIG.SCORE.perfect : CONFIG.SCORE.good;
+    if (quality === "perfect") {
+      P.combo++; P.perfects++; P.bestCombo = Math.max(P.bestCombo, P.combo);
+      P.perfectsSinceFlash++;
+      if (P.perfectsSinceFlash >= CONFIG.FLASH_PER) {
+        P.perfectsSinceFlash = 0;
+        if (P.flashCharges < CONFIG.FLASH_CAP) { P.flashCharges++; emit(s, P, "flashready"); }
+      }
+      if (s.mode === "duel" && s.phase === "duel") sendFeint(s, P);
+    }
+    if (mapRead) { pts *= 2; P.mapReads++; P.lastMapReadT = s.time; emit(s, P, "mapread"); }
+    P.score += pts;
+    emit(s, P, quality);
+    f.state = quality === "perfect" ? "hero" : "cooldown";
+    f.stateT = 0;
+    if (s.mode === "solo" && s.phase === "teach") {
+      if (s.teachStep === 2) {
+        s.teachStep = 3; s.teachT = 0; s.teachHint = "";
+        createPing(s, s, 2, true, true); // hollow feint lesson
+        s.teachFakeSpawned = true;
+        s.teachRealAt = s.time + 1.8; s.teachRealSpawned = false;
+      } else if (s.teachStep === 3) {
+        s.teachStep = 4; s.phase = "play"; s.playT = 0; s.pingTimer = 1.0;
+        s.events.push("teachdone");
+      }
+    }
+  }
+
+  function actLaneP(s, P, lane) {
+    const f = P.fox;
+    if (f.state !== "idle" && f.state !== "return") return;
+    startDash(s, P, lane);
+  }
+  function actBrakeP(s, P) {
+    if (P.fox.state === "dash") { P.fox.state = "slide"; P.fox.stateT = 0; emit(s, P, "brake"); }
+  }
+  function actFlashP(s, P) {
+    if (P.flashCharges <= 0 || P.drones.length === 0) return;
+    P.flashCharges--;
+    for (const d of P.drones) d.blindT = CONFIG.BLIND_T; // own-side drones only
+    emit(s, P, "flash");
+  }
+
+  function actLane(s, lane) {
+    s.idleTime = 0;
+    if (s.phase === "title" || s.phase === "score") { startRun(s); return; }
+    if (s.phase === "teach" && s.teachStep === 1 && lane !== 0) { s.events.push("wronglane"); return; }
+    if (s.phase === "teach" && s.teachStep === 0) return; // still watching the map
+    actLaneP(s, s, lane);
+    if (s.phase === "teach" && s.teachStep === 1 && s.fox.state === "dash") s.teachStep = 2;
+  }
+  function actBrake(s) {
+    s.idleTime = 0;
+    if (s.phase === "title" || s.phase === "score") { startRun(s); return; }
+    actBrakeP(s, s);
+  }
+  function actFlash(s) {
+    s.idleTime = 0;
+    if (s.phase !== "play" && s.phase !== "teach") return;
+    actFlashP(s, s);
+  }
+  function actPlayer(s, idx, action, fromAI = false) {
+    s.idleTime = 0;
+    if (s.mode !== "duel" || s.phase !== "duel" || !s.players) return;
+    if (s.duelVs === "ai" && idx === 1 && !fromAI) return; // P2 is the AI's fox
+    const P = s.players[idx];
+    if (!P || !action) return;
+    if (action.type === "lane") actLaneP(s, P, action.lane);
+    else if (action.type === "brake") actBrakeP(s, P);
+    else if (action.type === "flash") actFlashP(s, P);
+    else if (action.type === "tap") { if (P.fox.state === "dash") actBrakeP(s, P); }
+  }
+  function act(s, action) {
+    if (action && action.player != null) { actPlayer(s, action.player, action); return; }
+    if (action && action.type === "duel") { s.idleTime = 0; startDuelHowto(s, "human"); return; }
+    if (action && action.type === "duelai") { s.idleTime = 0; startDuelHowto(s, "ai", action.diff); return; }
+    if (action && action.type === "diff") {
+      s.idleTime = 0;
+      if (s.phase === "duelhowto" && s.duelVs === "ai" && CONFIG.AI[action.diff]) s.aiDiff = action.diff;
+      return;
+    }
+    if (action && (action.type === "duelstart" || action.type === "rematch")) { s.idleTime = 0; startDuel(s); return; }
+    if (action && action.type === "solo") { s.idleTime = 0; toTitle(s); return; }
+    if (s.mode === "duel") return; // duel inputs are per-player; buttons drive flow
+    if (!action || action.type === "tap") {
+      s.idleTime = 0;
+      if (s.phase === "title" || s.phase === "score") startRun(s);
+      else if (s.fox.state === "dash") actBrake(s);
+      return;
+    }
+    if (action.type === "lane") actLane(s, action.lane);
+    else if (action.type === "brake") actBrake(s);
+    else if (action.type === "flash") actFlash(s);
+  }
+
+  // --- Junie pattern spawner: shuffle-bag of designed sequences per phase.
+  // Phase is chosen by kills; entering a new phase reshuffles that phase's
+  // bag and starts a fresh pattern. Any invalid/missing table -> random.
+  function patternPhase(kills) {
+    if (!PATTERNS || !PATTERNS.phases) return null;
+    for (const name of PATTERN_PHASES) {
+      const ph = PATTERNS.phases[name];
+      if (ph && Array.isArray(ph.kills) && kills >= ph.kills[0] && kills <= ph.kills[1]
+          && Array.isArray(ph.patterns) && ph.patterns.length) return name;
+    }
+    return null;
+  }
+  function validStep(st) {
+    return st && Number.isInteger(st.lane) && st.lane >= 0 && st.lane <= 3
+      && (st.type === "real" || st.type === "feint")
+      && typeof st.gap === "number" && st.gap >= 0.8 && st.gap <= 1.6;
+  }
+  function nextPatternStep(s, P) {
+    const phase = patternPhase(P.kills);
+    if (!phase) return null;
+    const pat = P.pat;
+    if (pat.phase !== phase) { pat.phase = phase; pat.bag = []; pat.steps = null; pat.idx = 0; }
+    if (!pat.steps || pat.idx >= pat.steps.length) {
+      if (!pat.bag.length) {
+        pat.bag = PATTERNS.phases[phase].patterns.map((_, i) => i);
+        for (let i = pat.bag.length - 1; i > 0; i--) {
+          const j = (s.rng() * (i + 1)) | 0;
+          [pat.bag[i], pat.bag[j]] = [pat.bag[j], pat.bag[i]];
+        }
+      }
+      const chosen = PATTERNS.phases[phase].patterns[pat.bag.pop()];
+      if (!chosen || !Array.isArray(chosen.steps) || !chosen.steps.length
+          || !chosen.steps.every(validStep)) { pat.steps = null; return null; }
+      pat.steps = chosen.steps; pat.idx = 0; pat.name = chosen.name || "";
+    }
+    return pat.steps[pat.idx];
+  }
+  function schedulePings(s, P, dt) {
+    P.pingTimer -= dt;
+    if (P.pingTimer <= 0 && P.pings.length < 1) {
+      const d = difficulty(P);
+      const step = nextPatternStep(s, P);
+      if (step) {
+        const fake = step.type === "feint";
+        if (!fake && P.drones.length >= d.maxDrones) { P.pingTimer = 0.4; return; }
+        createPing(s, P, step.lane, fake, false);
+        P.pat.idx++;
+        const upcoming = nextPatternStep(s, P);
+        const gap = upcoming ? upcoming.gap : d.gap;
+        P.pingTimer = gap * (P.geom.duel ? CONFIG.DUEL_GAP_SCALE : 1);
+        return;
+      }
+      const fake = s.rng() < d.feintRatio;
+      if (fake) { createPing(s, P, pickLane(s, P), true, false); P.pingTimer = d.gap; }
+      else if (P.drones.length < d.maxDrones) { createPing(s, P, pickLane(s, P), false, false); P.pingTimer = d.gap; }
+      else P.pingTimer = 0.4;
+    }
+  }
+
+  // Per-player world step: pings, drones, fox physics. Returns "crystaldown"
+  // if this player's crystal fell this step (duel), else null.
+  function stepPlayer(s, P, dt) {
+    if (P.feintFlash) { P.feintFlash.t += dt; if (P.feintFlash.t > 0.9) P.feintFlash = null; }
+
+    for (let i = P.pings.length - 1; i >= 0; i--) {
+      const p = P.pings[i];
+      p.t += dt;
+      if (!p.fake && !p.confirmed && p.t >= CONFIG.CONFIRM) {
+        p.confirmed = true;
+        spawnDrone(s, P, p.lane, p.teach);
+        P.pings.splice(i, 1);
+      } else if (p.fake && p.t >= CONFIG.FIZZLE_T) {
+        P.feintFlash = { lane: p.lane, t: 0 };
+        emit(s, P, "fizzle");
+        P.pings.splice(i, 1);
+      }
+    }
+
+    for (let i = P.drones.length - 1; i >= 0; i--) {
+      const d = P.drones[i];
+      if (d.blindT > 0) { d.blindT -= dt; continue; }
+      d.u += (d.speed / laneGeom(d.lane, P.geom).length) * dt;
+      if (d.u >= 1) {
+        P.drones.splice(i, 1);
+        if (d.teach) {
+          s.events.push("teachretry");
+          if (s.phase === "teach") {
+            if (s.teachStep <= 2) { s.teachStep = 0; s.teachT = 0; createPing(s, s, 0, false, true); }
+            else if (s.teachStep === 3) { s.teachRealAt = s.time + 0.8; s.teachRealSpawned = false; }
+          }
+        } else {
+          P.crystalHP--; P.combo = 0; s.shake = 1; emit(s, P, "crystal");
+          if (P.crystalHP <= 0) return "crystaldown";
+        }
+      }
+    }
+
+    const f = P.fox;
+    f.stateT += dt;
+    switch (f.state) {
+      case "dash": {
+        f.v = Math.min(CONFIG.DASH_SPEED, f.v + CONFIG.DASH_ACCEL * dt);
+        f.x += f.dirx * f.v * dt; f.y += f.diry * f.v * dt;
+        f.dashDist += f.v * dt;
+        f.runPhase += dt * 12;
+        if (f.dashDist >= f.maxDash) { f.state = "slide"; f.stateT = 0; emit(s, P, "brake"); }
+        break;
+      }
+      case "slide": {
+        // bite first (paws plant), then short skid; trapezoid step keeps
+        // the travelled distance true to slideDistance()
+        const decel = f.stateT <= CONFIG.BRAKE_BITE_T ? CONFIG.BRAKE_BITE_DECEL : CONFIG.BRAKE_SKID_DECEL;
+        const vNew = Math.max(0, f.v - decel * dt);
+        const stepV = (f.v + vNew) / 2;
+        f.x += f.dirx * stepV * dt; f.y += f.diry * stepV * dt;
+        f.v = vNew;
+        if (f.v <= 0) judgeStop(s, P);
+        break;
+      }
+      case "hero":
+        if (f.stateT > 0.65) { f.state = "return"; f.stateT = 0; }
+        break;
+      case "cooldown":
+        if (f.stateT > CONFIG.COOLDOWN) { f.state = "return"; f.stateT = 0; }
+        break;
+      case "return": {
+        const dx = P.geom.home.x - f.x, dy = P.geom.home.y - f.y;
+        const dist = Math.hypot(dx, dy);
+        f.runPhase += dt * 10;
+        if (dist <= CONFIG.RETURN_SPEED * dt + 2) {
+          f.x = P.geom.home.x; f.y = P.geom.home.y; f.v = 0; f.state = "idle"; f.stateT = 0; f.lane = -1;
+        } else { f.x += (dx / dist) * CONFIG.RETURN_SPEED * dt; f.y += (dy / dist) * CONFIG.RETURN_SPEED * dt; }
+        break;
+      }
+      default: break;
+    }
+    return null;
+  }
+
+  function step(s, dt) {
+    if (s.phase === "title" || s.phase === "score" || s.phase === "duelhowto" || s.phase === "duelover") {
+      s.idleTime += dt;
+      if ((s.phase === "score" || s.phase === "duelover") && s.idleTime > CONFIG.IDLE_RESET) toTitle(s);
+      return;
+    }
+    s.time += dt;
+    s.shake = Math.max(0, s.shake - dt * 3);
+
+    if (s.mode === "duel") {
+      s.playT += dt;
+      if (s.playT >= CONFIG.SESSION) { finishDuel(s, "time"); return; }
+      if (s.duelVs === "ai" && s.ai) aiThink(s);
+      for (const P of s.players) {
+        schedulePings(s, P, dt);
+        if (stepPlayer(s, P, dt) === "crystaldown") {
+          s.winner = 1 - P.idx;
+          finishDuel(s, "crystal");
+          return;
+        }
+      }
+      return;
+    }
+
+    if (s.phase === "play") {
+      s.playT += dt;
+      if (s.playT >= CONFIG.SESSION) {
+        s.score += s.crystalHP * CONFIG.SCORE.hpBonus;
+        s.cleared = true; s.phase = "score"; s.idleTime = 0;
+        s.events.push("gameover");
+        return;
+      }
+    }
+
+    if (s.phase === "teach") {
+      s.teachT += dt;
+      if (s.teachStep === 0 && s.drones.some(d => d.teach) && s.teachT > 1.5) s.teachStep = 1;
+      if (s.teachStep === 3 && !s.teachRealSpawned && s.time >= s.teachRealAt) {
+        createPing(s, s, 1, false, true);
+        s.teachRealSpawned = true;
+      }
+    }
+    if (s.phase === "play") schedulePings(s, s, dt);
+    if (stepPlayer(s, s, dt) === "crystaldown") {
+      s.phase = "score"; s.idleTime = 0; s.events.push("gameover");
+    }
+  }
+
+  function slideDistance(v = CONFIG.DASH_SPEED) {
+    const bite = CONFIG.BRAKE_BITE_DECEL, biteT = CONFIG.BRAKE_BITE_T, skid = CONFIG.BRAKE_SKID_DECEL;
+    if (v <= bite * biteT) return (v * v) / (2 * bite);
+    const v1 = v - bite * biteT;
+    return v * biteT - 0.5 * bite * biteT * biteT + (v1 * v1) / (2 * skid);
+  }
+  function slideTime(v = CONFIG.DASH_SPEED) {
+    const bite = CONFIG.BRAKE_BITE_DECEL, biteT = CONFIG.BRAKE_BITE_T, skid = CONFIG.BRAKE_SKID_DECEL;
+    if (v <= bite * biteT) return v / bite;
+    return biteT + (v - bite * biteT) / skid;
+  }
+
+  // ---- offline leaderboard (localStorage, booth board) ----
+  // One combined board, entries tagged by mode. Storage is injected so the
+  // logic is headless-testable; null/throwing storage degrades to in-memory.
+  const LB_KEY = "deadstop.lb.v1";
+  const LB_MAX = 10;
+  const LB_MODES = ["SOLO", "DUEL·AI", "2P"];
+  function lbSanitize(e) {
+    if (!e || typeof e !== "object") return null;
+    const score = Math.floor(Number(e.score));
+    if (!isFinite(score) || score < 0) return null;
+    const name = String(e.name || "FOX").toUpperCase().replace(/[^A-Z0-9· ]/g, "").trim().slice(0, 10) || "FOX";
+    return {
+      id: String(e.id || ""),
+      name,
+      score,
+      mode: LB_MODES.includes(e.mode) ? e.mode : "SOLO",
+      perfects: Math.max(0, Math.floor(Number(e.perfects) || 0)),
+      mapReads: Math.max(0, Math.floor(Number(e.mapReads) || 0)),
+      date: typeof e.date === "string" ? e.date : "",
+    };
+  }
+  function lbSort(list) {
+    return list.sort((a, b) => b.score - a.score || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  }
+  function createLeaderboard(storage = null, key = LB_KEY) {
+    let entries = [];
+    let persistent = !!storage;
+    let seq = 0;
+    try {
+      const raw = storage ? storage.getItem(key) : null;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const arr = Array.isArray(parsed) ? parsed : parsed.entries;
+        if (Array.isArray(arr)) entries = lbSort(arr.map(lbSanitize).filter(Boolean)).slice(0, LB_MAX);
+      }
+    } catch (err) { entries = []; persistent = false; }
+    function save() {
+      if (!storage) { persistent = false; return; }
+      try { storage.setItem(key, JSON.stringify({ v: 1, entries })); }
+      catch (err) { persistent = false; } // quota/private mode: board lives in memory, never crash
+    }
+    return {
+      get persistent() { return persistent; },
+      list() { return entries.slice(); },
+      qualifies(score) { return score > 0 && (entries.length < LB_MAX || score > entries[entries.length - 1].score); },
+      // Always inserts (auto-saved under the default name, so an idle booth
+      // reset never loses a score); initials entry later renames the entry.
+      add(entry) {
+        const e = lbSanitize(entry);
+        if (!e) return { entry: null, rank: -1, qualifies: false };
+        if (!e.id) e.id = "e" + (++seq) + "-" + e.score + "-" + (e.date || "nodate");
+        const wasQualifying = this.qualifies(e.score);
+        entries = lbSort([...entries, e]).slice(0, LB_MAX);
+        save();
+        return { entry: e, rank: entries.indexOf(e), qualifies: wasQualifying };
+      },
+      rename(id, name) {
+        const e = entries.find(x => x.id === id);
+        if (!e) return false;
+        const clean = String(name || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3);
+        if (!clean) return false;
+        e.name = clean;
+        save();
+        return true;
+      },
+    };
+  }
+
+  // ---- QR encoder (byte mode, EC level M, versions 1-6, mask 0) ----
+  // Self-contained so the QR regenerates from PLAY_URL with no network.
+  // Any mask is spec-valid when the format bits match; mask 0 keeps this small.
+  const QR_M = [null,
+    { total: 26, ec: 10, blocks: 1, align: [] },
+    { total: 44, ec: 16, blocks: 1, align: [6, 18] },
+    { total: 70, ec: 26, blocks: 1, align: [6, 22] },
+    { total: 100, ec: 18, blocks: 2, align: [6, 26] },
+    { total: 134, ec: 24, blocks: 2, align: [6, 30] },
+    { total: 172, ec: 16, blocks: 4, align: [6, 34] },
+  ];
+  const GF_EXP = new Array(512), GF_LOG = new Array(256);
+  for (let i = 0, x = 1; i < 255; i++) { GF_EXP[i] = x; GF_LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
+  for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+  const gfMul = (a, b) => (a && b) ? GF_EXP[GF_LOG[a] + GF_LOG[b]] : 0;
+  function rsGenerator(deg) {
+    let poly = [1];
+    for (let i = 0; i < deg; i++) {
+      const next = new Array(poly.length + 1).fill(0);
+      for (let j = 0; j < poly.length; j++) {
+        next[j] ^= gfMul(poly[j], GF_EXP[i]);
+        next[j + 1] ^= poly[j];
+      }
+      poly = next;
+    }
+    return poly; // coefficients, lowest degree first, leading 1 last
+  }
+  function rsEncode(data, ecLen) {
+    const gen = rsGenerator(ecLen);
+    const rem = new Array(ecLen).fill(0);
+    for (const byte of data) {
+      const factor = byte ^ rem.shift();
+      rem.push(0);
+      if (factor) for (let i = 0; i < ecLen; i++) rem[i] ^= gfMul(gen[ecLen - 1 - i], factor);
+    }
+    return rem;
+  }
+  function qrMatrix(text) {
+    const bytes = [];
+    for (const ch of String(text)) { // UTF-8 encode
+      const cp = ch.codePointAt(0);
+      if (cp < 0x80) bytes.push(cp);
+      else if (cp < 0x800) bytes.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
+      else if (cp < 0x10000) bytes.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+      else bytes.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+    }
+    let version = 0, spec = null, dataCw = 0;
+    for (let v = 1; v <= 6; v++) {
+      const sp = QR_M[v], dc = sp.total - sp.ec * sp.blocks;
+      if (bytes.length <= dc - 2) { version = v; spec = sp; dataCw = dc; break; }
+    }
+    if (!version) throw new Error("qrMatrix: text too long for version 6-M");
+    // bitstream: byte mode + 8-bit length + data + terminator + pad bytes
+    const bits = [];
+    const push = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+    push(0b0100, 4); push(bytes.length, 8);
+    for (const b of bytes) push(b, 8);
+    push(0, Math.min(4, dataCw * 8 - bits.length));
+    while (bits.length % 8) bits.push(0);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((a, b) => (a << 1) | b, 0));
+    for (let pad = 0xec; data.length < dataCw; pad ^= 0xec ^ 0x11) data.push(pad);
+    // split into blocks, EC per block, interleave
+    const perBlock = dataCw / spec.blocks;
+    const blocks = [], ecs = [];
+    for (let b = 0; b < spec.blocks; b++) {
+      const blk = data.slice(b * perBlock, (b + 1) * perBlock);
+      blocks.push(blk); ecs.push(rsEncode(blk, spec.ec));
+    }
+    const codewords = [];
+    for (let i = 0; i < perBlock; i++) for (const blk of blocks) codewords.push(blk[i]);
+    for (let i = 0; i < spec.ec; i++) for (const ec of ecs) codewords.push(ec[i]);
+    const finalBits = [];
+    for (const cw of codewords) for (let i = 7; i >= 0; i--) finalBits.push((cw >> i) & 1);
+    for (let i = 0; i < (version === 1 ? 0 : 7); i++) finalBits.push(0); // remainder bits
+
+    const size = 17 + 4 * version;
+    const mod = Array.from({ length: size }, () => new Array(size).fill(-1));
+    const set = (x, y, v) => { if (x >= 0 && x < size && y >= 0 && y < size) mod[y][x] = v; };
+    const finder = (fx, fy) => {
+      for (let dy = -1; dy <= 7; dy++) for (let dx = -1; dx <= 7; dx++) {
+        const ring = Math.max(Math.abs(dx - 3), Math.abs(dy - 3));
+        set(fx + dx, fy + dy, ring === 3 || ring <= 1 ? 1 : 0);
+      }
+    };
+    finder(0, 0); finder(size - 7, 0); finder(0, size - 7);
+    for (let i = 8; i < size - 8; i++) { set(i, 6, i % 2 === 0 ? 1 : 0); set(6, i, i % 2 === 0 ? 1 : 0); }
+    for (const cy of spec.align) for (const cx of spec.align) {
+      if ((cx < 9 && cy < 9) || (cx > size - 10 && cy < 9) || (cx < 9 && cy > size - 10)) continue;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++)
+        set(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1 ? 1 : 0);
+    }
+    // reserve format-info cells (filled after data placement)
+    const fmtCells = [];
+    for (let i = 0; i <= 5; i++) fmtCells.push([8, i], [i, 8]);
+    fmtCells.push([8, 7], [8, 8], [7, 8]);
+    for (let i = 0; i < 8; i++) fmtCells.push([size - 1 - i, 8]);
+    for (let i = 0; i < 7; i++) fmtCells.push([8, size - 7 + i]);
+    for (const [x, y] of fmtCells) set(x, y, 0);
+    set(8, size - 8, 1); // dark module
+    // data zigzag from bottom-right, skipping timing column 6; mask 0
+    let bi = 0, upward = true;
+    for (let col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col = 5;
+      for (let n = 0; n < size; n++) {
+        const y = upward ? size - 1 - n : n;
+        for (const x of [col, col - 1]) {
+          if (mod[y][x] !== -1) continue;
+          let bit = bi < finalBits.length ? finalBits[bi++] : 0;
+          if ((x + y) % 2 === 0) bit ^= 1;
+          mod[y][x] = bit;
+        }
+      }
+      upward = !upward;
+    }
+    // format information: EC level M (00) + mask 0, BCH(15,5), XOR mask
+    const fmtData = 0; // (ecBits 00 << 3) | mask 000
+    let rem = fmtData << 10;
+    for (let i = 14; i >= 10; i--) if (rem & (1 << i)) rem ^= 0x537 << (i - 10);
+    const fmt = ((fmtData << 10) | rem) ^ 0x5412;
+    const fmtBit = (i) => (fmt >> i) & 1; // placed least-significant bit first along each copy
+    const firstCopy = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    firstCopy.forEach(([x, y], i) => set(x, y, fmtBit(i)));
+    for (let i = 0; i < 8; i++) set(size - 1 - i, 8, fmtBit(i));
+    for (let i = 0; i < 7; i++) set(8, size - 7 + i, fmtBit(8 + i));
+    return mod.map(row => row.map(v => v === 1 ? 1 : 0));
+  }
+
+  return { CONFIG, PATTERNS, SOLO_GEOM, createGame, step, act, actLane, actBrake, actFlash, actPlayer,
+           startDuelHowto, startDuel, toTitle, difficulty, slideDistance, slideTime, laneGeom, ringPoint, dronePos,
+           LB_KEY, LB_MAX, createLeaderboard, qrMatrix };
+})();
+if (typeof globalThis !== "undefined") globalThis.DS = DS;
+</script>
+
+<script>
+/*__DS_ASSETS__*/
+/*__DS_AUDIO__*/
+</script>
+
+<script>
+// ===== Rendering + input + audio (landscape arena, mock framing) =====
+(() => {
+  const cv = document.getElementById("game");
+  const ctx = cv.getContext("2d");
+  const brakeBtn = document.getElementById("brakeBtn");
+  const flashBtn = document.getElementById("flashBtn");
+  const startBtn = document.getElementById("startBtn");
+  const duelBtn = document.getElementById("duelBtn");
+  const humanBtn = document.getElementById("humanBtn");
+  const rookieBtn = document.getElementById("rookieBtn");
+  const proBtn = document.getElementById("proBtn");
+  const soloBtn = document.getElementById("soloBtn");
+  const brakeP = [document.getElementById("brake1"), document.getElementById("brake2")];
+  const flashP = [document.getElementById("flash1"), document.getElementById("flash2")];
+  const muteBtn = document.getElementById("muteBtn");
+  const W = DS.CONFIG.W, H = DS.CONFIG.H;
+  const s = DS.createGame((Math.random() * 1e9) | 0);
+  window.__DS_STATE = () => s;
+  window.__DS_ACT = () => press({ type: "tap" });
+  window.__DS_LANE = (n) => press({ type: "lane", lane: n });
+  window.__DS_FLASH = () => press({ type: "flash" });
+  window.__DS_DUEL = () => press({ type: "duel" });
+  window.__DS_DUEL_AI = (diff) => press({ type: "duelai", diff });
+  window.__DS_DUEL_START = () => press({ type: "duelstart" });
+  window.__DS_PACT = (idx, action) => press({ ...action, player: idx });
+
+  // ---- offline leaderboard + QR (booth board, no Wi-Fi needed) ----
+  let lbStorage = null;
+  try { lbStorage = window.localStorage; } catch (e) { lbStorage = null; }
+  const LB = DS.createLeaderboard(lbStorage);
+  window.__DS_LB = () => LB;
+  let qrMod = null;
+  try { qrMod = DS.qrMatrix(PLAY_URL); } catch (e) { qrMod = null; }
+  window.__DS_QR = () => qrMod;
+  // Recording: on entering score/duelover the result is auto-saved at once
+  // (default name FOX / winner label), so SKIP and the 10s idle reset never
+  // lose a booth score. Initials entry only renames a top-10 entry.
+  let pendingEntry = null;   // { id, rank } awaiting optional initials
+  let lastResult = null;     // { id, rank, qualifies } for banner + row highlight
+  let recordedPhase = "";    // phase already recorded for this result screen
+  function recordResult(entry, humanWinner) {
+    const res = LB.add(entry);
+    lastResult = { id: res.entry ? res.entry.id : null, rank: res.rank, qualifies: res.qualifies };
+    pendingEntry = (humanWinner && res.qualifies && res.rank >= 0)
+      ? { id: res.entry.id, rank: res.rank } : null;
+    if (pendingEntry) {
+      document.getElementById("initialsLabel").textContent =
+        res.rank === 0 ? "NEW BEST! YOUR INITIALS" : `TOP 10 — #${res.rank + 1}! YOUR INITIALS`;
+      const input = document.getElementById("initialsInput");
+      input.value = "";
+    }
+    return res;
+  }
+  function onPhaseEnter(phase) {
+    if (phase === "score" && recordedPhase !== "score") {
+      recordedPhase = "score";
+      recordResult({ name: "FOX", score: s.score, mode: "SOLO",
+                     perfects: s.perfects, mapReads: s.mapReads,
+                     date: new Date().toISOString() }, true);
+    } else if (phase === "duelover" && recordedPhase !== "duelover") {
+      recordedPhase = "duelover";
+      pendingEntry = null;
+      if (s.winner >= 0) { // draws record nothing
+        const P = s.players[s.winner];
+        const vsAI = s.duelVs === "ai";
+        const aiWon = vsAI && s.winner === 1;
+        recordResult({
+          name: aiWon ? "AI·" + s.aiDiff.toUpperCase() : vsAI ? "FOX" : "P" + (s.winner + 1),
+          score: P.score, mode: vsAI ? "DUEL·AI" : "2P",
+          perfects: P.perfects, mapReads: P.mapReads,
+          date: new Date().toISOString(),
+        }, !aiWon);
+      }
+    } else if (phase !== "score" && phase !== "duelover") {
+      recordedPhase = "";
+      pendingEntry = null;
+      lastResult = null;
+    }
+  }
+  const initialsEl = document.getElementById("initials");
+  const initialsInput = document.getElementById("initialsInput");
+  function closeInitials(save) {
+    if (save && pendingEntry) LB.rename(pendingEntry.id, initialsInput.value);
+    pendingEntry = null;
+    initialsEl.style.display = "none";
+    initialsInput.blur();
+  }
+  document.getElementById("initialsSave").addEventListener("click", () => closeInitials(true));
+  document.getElementById("initialsSkip").addEventListener("click", () => closeInitials(false));
+  initialsInput.addEventListener("keydown", (e) => {
+    s.idleTime = 0; // typing must not trigger the booth idle reset
+    if (e.key === "Enter") closeInitials(true);
+    e.stopPropagation();
+  });
+  initialsInput.addEventListener("focus", () => { s.idleTime = 0; });
+
+  const img = {};
+  for (const n of Object.keys(DS_ASSETS)) { const i = new Image(); i.src = DS_ASSETS[n]; img[n] = i; }
+  brakeBtn.style.backgroundImage = `url(${DS_ASSETS["btn-brake"]})`;
+  flashBtn.style.backgroundImage = `url(${DS_ASSETS["flash-orb"]})`;
+  startBtn.style.backgroundImage = `url(${DS_ASSETS["plate-banner"]})`;
+  duelBtn.style.backgroundImage = `url(${DS_ASSETS["plate-banner"]})`;
+  humanBtn.style.backgroundImage = `url(${DS_ASSETS["plate-banner"]})`;
+  rookieBtn.style.backgroundImage = `url(${DS_ASSETS["plate-banner"]})`;
+  proBtn.style.backgroundImage = `url(${DS_ASSETS["plate-banner"]})`;
+  soloBtn.style.backgroundImage = `url(${DS_ASSETS["plate-banner"]})`;
+  for (const b of brakeP) b.style.backgroundImage = `url(${DS_ASSETS["btn-brake"]})`;
+  for (const b of flashP) b.style.backgroundImage = `url(${DS_ASSETS["flash-orb"]})`;
+
+  // P2 recolor pass on the painted sprites (same art, white/blue variant like
+  // the duel mock): navy fur -> white with blue shading, gold scarf/eyes and
+  // warm accents -> blue. Crystal gets a gold variant for P2's side.
+  const imgP2 = {};
+  function hsvShift(r, g, b, fn) {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let h = 0;
+    if (d) {
+      if (mx === r) h = ((g - b) / d) % 6;
+      else if (mx === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60; if (h < 0) h += 360;
+    }
+    const sat = mx ? d / mx : 0;
+    const [nh, ns, nv] = fn(h, sat, mx / 255);
+    const c = nv * ns, x = c * (1 - Math.abs(((nh / 60) % 2) - 1)), m = nv - c;
+    let rr = 0, gg = 0, bb = 0;
+    if (nh < 60) { rr = c; gg = x; } else if (nh < 120) { rr = x; gg = c; }
+    else if (nh < 180) { gg = c; bb = x; } else if (nh < 240) { gg = x; bb = c; }
+    else if (nh < 300) { rr = x; bb = c; } else { rr = c; bb = x; }
+    return [(rr + m) * 255, (gg + m) * 255, (bb + m) * 255];
+  }
+  function recolor(srcImg, fn) {
+    const c = document.createElement("canvas");
+    c.width = srcImg.width; c.height = srcImg.height;
+    const g = c.getContext("2d");
+    g.drawImage(srcImg, 0, 0);
+    const data = g.getImageData(0, 0, c.width, c.height);
+    const px = data.data;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 8) continue;
+      const [r, gg, b] = hsvShift(px[i], px[i + 1], px[i + 2], fn);
+      px[i] = r; px[i + 1] = gg; px[i + 2] = b;
+    }
+    g.putImageData(data, 0, 0);
+    return c;
+  }
+  const foxP2 = (h, sat, v) => {
+    if (h >= 170 && h <= 285 && v < 0.8) {
+      // navy fur -> white fur, blue-grey shading preserved
+      const t = Math.min(1, v / 0.55);
+      return [215, 0.38 * (1 - t) + 0.04, 0.55 + 0.45 * t];
+    }
+    if (sat > 0.32 && (h < 75 || h > 330)) return [212, Math.min(0.85, sat), Math.min(1, v * 1.05)]; // gold/red -> blue
+    return [h, sat, v];
+  };
+  const crystalGold = (h, sat, v) => (h >= 140 && h <= 230 && sat > 0.2) ? [46, Math.min(0.9, sat + 0.1), Math.min(1, v * 1.08)] : [h, sat, v];
+  for (const n of Object.keys(DS_ASSETS)) {
+    if (!n.startsWith("fox-") && n !== "crystal" && n !== "crystal-cracked") continue;
+    const src = img[n];
+    const make = () => { imgP2[n] = recolor(src, n.startsWith("fox-") ? foxP2 : crystalGold); };
+    if (src.complete && src.width) make(); else src.addEventListener("load", make);
+  }
+
+  // audio
+  let AC = null, musicGain = null, muted = false;
+  const buffers = {}; const lastVariant = {};
+  async function initAudio() {
+    if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    musicGain = AC.createGain(); musicGain.gain.value = 0.55; musicGain.connect(AC.destination);
+    const loadBuf = async (uri) => { const r = await fetch(uri); return AC.decodeAudioData(await r.arrayBuffer()); };
+    buffers.music = await loadBuf(DS_AUDIO.music);
+    for (const k of ["ping","feintping","fizzle","brake","perfect","good","spray","crystal","mapread","dash","flash"]) {
+      buffers[k] = [];
+      for (let v = 0; v < 3; v++) buffers[k].push(await loadBuf(DS_AUDIO[k][v]));
+    }
+    const src = AC.createBufferSource(); src.buffer = buffers.music; src.loop = true;
+    src.connect(musicGain); src.start();
+  }
+  function playSfx(name, hero = false, rate = 1) {
+    if (!AC || muted || !buffers[name]) return;
+    const arr = buffers[name];
+    let v = (Math.random() * arr.length) | 0;
+    if (arr.length > 1 && v === lastVariant[name]) v = (v + 1) % arr.length;
+    lastVariant[name] = v;
+    const src = AC.createBufferSource(); src.buffer = arr[v];
+    src.playbackRate.value = rate * (0.97 + Math.random() * 0.06);
+    const g = AC.createGain(); g.gain.value = hero ? 0.9 : 0.62;
+    src.connect(g); g.connect(AC.destination); src.start();
+    if (hero && musicGain) {
+      const t = AC.currentTime;
+      musicGain.gain.cancelScheduledValues(t);
+      musicGain.gain.setValueAtTime(0.39, t);
+      musicGain.gain.linearRampToValueAtTime(0.55, t + 0.45);
+    }
+  }
+  muteBtn.addEventListener("click", (e) => {
+    e.stopPropagation(); muted = !muted;
+    muteBtn.textContent = muted ? "✕" : "♪";
+    if (musicGain) musicGain.gain.value = muted ? 0 : 0.55;
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!AC) return;
+    if (document.hidden) AC.suspend(); else if (!muted) AC.resume();
+  });
+
+  const parts = [];
+  function burst(x, y, n, color, spread = 220) {
+    for (let i = 0; i < n; i++) parts.push({
+      x, y, vx: (Math.random() - 0.5) * spread, vy: -Math.random() * spread * 0.85,
+      life: 0.35 + Math.random() * 0.45, t: 0, color, r: 1.6 + Math.random() * 2.8,
+    });
+  }
+
+  function press(action) { initAudio(); DS.act(s, action); }
+  // multi-touch: track active pointerIds so two thumbs act independently and
+  // a single pointer never double-fires
+  const activePointers = new Set();
+  function bindTap(el, fn) {
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (activePointers.has(e.pointerId)) return;
+      activePointers.add(e.pointerId);
+      fn(e);
+    });
+  }
+  for (const ev of ["pointerup", "pointercancel"]) {
+    window.addEventListener(ev, (e) => activePointers.delete(e.pointerId));
+  }
+  bindTap(startBtn, () => press({ type: "tap" }));
+  bindTap(duelBtn, () => {
+    if (s.phase === "duelhowto") press({ type: "duelstart" });
+    else if (s.phase === "duelover") press({ type: "rematch" });
+    else press({ type: "duelai" });
+  });
+  bindTap(humanBtn, () => press({ type: "duel" }));
+  bindTap(rookieBtn, () => press({ type: "diff", diff: "rookie" }));
+  bindTap(proBtn, () => press({ type: "diff", diff: "pro" }));
+  bindTap(soloBtn, () => press({ type: "solo" }));
+  bindTap(brakeBtn, () => press({ type: "brake" }));
+  bindTap(flashBtn, () => press({ type: "flash" }));
+  brakeP.forEach((b, i) => bindTap(b, () => press({ type: "brake", player: i })));
+  flashP.forEach((b, i) => bindTap(b, () => press({ type: "flash", player: i })));
+
+  // minimap geometry (shared by draw + tap)
+  const MAP = { x: 16, y: H - 202, size: 186 };
+  function mapCenter() { return { x: MAP.x + MAP.size / 2, y: MAP.y + MAP.size / 2 }; }
+  // lane -> minimap arm direction (diagonals like the mock): 0 SW, 1 NW, 2 NE, 3 SE
+  const ARM = [{ x: -1, y: 1 }, { x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }];
+  function laneFromPoint(px, py) {
+    // minimap quadrant first
+    if (px >= MAP.x && px <= MAP.x + MAP.size && py >= MAP.y && py <= MAP.y + MAP.size) {
+      const c = mapCenter();
+      const dx = px - c.x, dy = py - c.y;
+      if (dx < 0 && dy > 0) return 0;
+      if (dx < 0 && dy < 0) return 1;
+      if (dx > 0 && dy < 0) return 2;
+      return 3;
+    }
+    // arena: nearest lane segment (spawn -> crystal)
+    let best = -1, bestD = 1e9;
+    for (let l = 0; l < 4; l++) {
+      const g = DS.laneGeom(l);
+      const vx = g.dx, vy = g.dy;
+      const t = Math.max(0, Math.min(1, ((px - g.spawn.x) * vx + (py - g.spawn.y) * vy) / (vx * vx + vy * vy)));
+      const qx = g.spawn.x + vx * t, qy = g.spawn.y + vy * t;
+      const d = Math.hypot(px - qx, py - qy);
+      if (d < bestD) { bestD = d; best = l; }
+    }
+    return bestD < 170 ? best : -1;
+  }
+  // duel shared minimap geometry (center-bottom, like the mock)
+  const DMAP = { x: W / 2 - 105, y: H - 228, size: 210 };
+  // arm directions per lane on each half of the shared map (P2 mirrors P1)
+  const DARM = [{ x: -1, y: 0.32 }, { x: -0.72, y: -0.72 }, { x: -0.22, y: -1 }, { x: -1, y: 0.88 }];
+  function duelLaneFromPoint(P, px, py) {
+    // shared minimap: nearest arm end on this player's half
+    if (px >= DMAP.x && px <= DMAP.x + DMAP.size && py >= DMAP.y && py <= DMAP.y + DMAP.size) {
+      const c = { x: DMAP.x + DMAP.size / 2, y: DMAP.y + DMAP.size / 2 };
+      const sign = P.idx === 0 ? 1 : -1;
+      let best = -1, bestD = 1e9;
+      for (let l = 0; l < 4; l++) {
+        const ax = c.x + sign * DARM[l].x * DMAP.size * 0.38;
+        const ay = c.y + DARM[l].y * DMAP.size * 0.38;
+        const d = Math.hypot(px - ax, py - ay);
+        if (d < bestD) { bestD = d; best = l; }
+      }
+      return best;
+    }
+    // arena: nearest of this player's lane segments
+    let best = -1, bestD = 1e9;
+    for (let l = 0; l < 4; l++) {
+      const g = DS.laneGeom(l, P.geom);
+      const t = Math.max(0, Math.min(1, ((px - g.spawn.x) * g.dx + (py - g.spawn.y) * g.dy) / (g.dx * g.dx + g.dy * g.dy)));
+      const d = Math.hypot(px - (g.spawn.x + g.dx * t), py - (g.spawn.y + g.dy * t));
+      if (d < bestD) { bestD = d; best = l; }
+    }
+    return bestD < 190 ? best : -1;
+  }
+  cv.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (activePointers.has(e.pointerId)) return;
+    activePointers.add(e.pointerId);
+    const r = cv.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width * W;
+    const py = (e.clientY - r.top) / r.height * H;
+    if (s.mode === "duel") {
+      if (s.phase !== "duel") return; // buttons drive duel flow screens
+      const idx = px < W / 2 ? 0 : 1;
+      if (s.duelVs === "ai" && idx === 1) return; // right half is the AI's
+      const P = s.players[idx];
+      if (P.fox.state === "dash") { press({ type: "brake", player: idx }); return; }
+      const lane = duelLaneFromPoint(P, px, py);
+      if (lane >= 0) press({ type: "lane", lane, player: idx });
+      return;
+    }
+    if (s.phase === "title" || s.phase === "score") return; // START / 2P DUEL buttons drive flow
+    if (s.fox.state === "dash") { press({ type: "brake" }); return; }
+    const lane = laneFromPoint(px, py);
+    if (lane >= 0) press({ type: "lane", lane });
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.target === initialsInput) return; // typing initials, not game keys
+    if (e.repeat) return;
+    if (s.mode === "duel") {
+      if (s.phase === "duelhowto" && (e.code === "Space" || e.code === "Enter")) { e.preventDefault(); press({ type: "duelstart" }); return; }
+      if (s.phase === "duelover" && e.code === "Enter") { press({ type: "rematch" }); return; }
+      if (s.phase !== "duel") return;
+      // P1: Q/W/E/R lanes, Space brake, F flash. P2: arrows, Enter brake, . flash.
+      const p1 = { KeyQ: 0, KeyW: 1, KeyE: 2, KeyR: 3 };
+      const p2 = { ArrowRight: 0, ArrowUp: 1, ArrowLeft: 2, ArrowDown: 3 };
+      if (e.code in p1) press({ type: "lane", lane: p1[e.code], player: 0 });
+      else if (e.code === "Space") { e.preventDefault(); press({ type: "brake", player: 0 }); }
+      else if (e.code === "KeyF") press({ type: "flash", player: 0 });
+      else if (s.duelVs === "ai") return; // P2 keys belong to the AI
+      else if (e.code in p2) { e.preventDefault(); press({ type: "lane", lane: p2[e.code], player: 1 }); }
+      else if (e.code === "Enter") press({ type: "brake", player: 1 });
+      else if (e.code === "Period") press({ type: "flash", player: 1 });
+      return;
+    }
+    if (e.code === "Space") { e.preventDefault(); press({ type: "tap" }); }
+    else if (e.code === "KeyD" && (s.phase === "title" || s.phase === "score")) press({ type: "duelai" });
+    else if (e.code === "KeyF") press({ type: "flash" });
+    else if (e.code.startsWith("Digit")) { const n = +e.code.slice(5); if (n >= 1 && n <= 4) press({ type: "lane", lane: n - 1 }); }
+    else if (e.code === "ArrowLeft") press({ type: "lane", lane: 0 });
+    else if (e.code === "ArrowUp") press({ type: "lane", lane: 1 });
+    else if (e.code === "ArrowRight") press({ type: "lane", lane: 3 });
+    else if (e.code === "ArrowDown") press({ type: "lane", lane: 2 });
+  });
+
+  // ---- draw helpers ----
+  function drawImg(name, x, y, w, h) { const i = img[name]; if (i && i.complete && i.width) ctx.drawImage(i, x, y, w, h); }
+  function drawImgCrop(name, x, y, w, h, sy0, sy1) { // vertical center-band crop of a plate
+    const i = img[name]; if (!i || !i.complete || !i.width) return;
+    ctx.drawImage(i, 0, i.height * sy0, i.width, i.height * (sy1 - sy0), x, y, w, h);
+  }
+  function drawSprite(name, cx, feetY, h, flip = false, p2 = false) {
+    const i = (p2 && imgP2[name]) ? imgP2[name] : img[name];
+    if (!i || !i.width) return;
+    if (i.complete === false) return;
+    const w = h * i.width / i.height;
+    ctx.save();
+    if (flip) { ctx.translate(cx, 0); ctx.scale(-1, 1); ctx.drawImage(i, -w / 2, feetY - h, w, h); }
+    else ctx.drawImage(i, cx - w / 2, feetY - h, w, h);
+    ctx.restore();
+  }
+  function text(str, x, y, size, color = "#ffe9a8", align = "center", weight = 900) {
+    ctx.font = `${weight} ${size}px Verdana, sans-serif`;
+    ctx.textAlign = align; ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillText(str, x + 2, y + 2);
+    ctx.fillStyle = color; ctx.fillText(str, x, y);
+  }
+  function depthScale(y) { return Math.max(0.72, Math.min(1.18, 0.72 + (y / H) * 0.42)); }
+
+  function drawRing(lane, active, P = s) {
+    const ring = DS.ringPoint(lane, P.geom);
+    const teach = P.drones.some(d => d.teach && d.lane === lane);
+    const d = teach ? DS.CONFIG.TEACH : DS.difficulty(P);
+    const w = d.goodR * 2.7, h = w * 0.42;
+    ctx.save();
+    ctx.globalAlpha = active ? 1 : 0.55;
+    ctx.shadowColor = "#ffd95e"; ctx.shadowBlur = active ? 18 + Math.sin(s.time * 5) * 6 : 6;
+    drawImg("ring-gold", ring.x - w / 2, ring.y - h / 2, w, h);
+    ctx.restore();
+    ctx.strokeStyle = "rgba(255,244,180,0.85)"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(ring.x, ring.y, d.perfectR, d.perfectR * 0.42, 0, 0, 7); ctx.stroke();
+    ctx.fillStyle = "#fff3b0"; ctx.beginPath(); ctx.arc(ring.x, ring.y, 3.5, 0, 7); ctx.fill();
+  }
+
+  function drawLaneGuide(lane, color, alpha, P = s) {
+    const g = DS.laneGeom(lane, P.geom);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.setLineDash([14, 10]);
+    ctx.beginPath();
+    ctx.moveTo(Math.max(6, Math.min(W - 6, g.spawn.x)), Math.max(6, Math.min(H - 6, g.spawn.y)));
+    ctx.lineTo(g.crystal.x, g.crystal.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawDrone(d, targeted, P = s) {
+    const p = DS.dronePos(d, P.geom);
+    if (p.x < -90 || p.x > W + 90 || p.y < -90 || p.y > H + 90) return;
+    const bob = Math.sin(s.time * 4 + d.id * 2) * 5;
+    const sc = (0.62 + d.u * 0.5) * depthScale(p.y);
+    const w = 118 * sc, h = w * 0.68;
+    const cy = p.y - 46 * sc + bob;
+    // searchlight cone (painted), off while blinded
+    if (d.blindT <= 0) {
+      ctx.save(); ctx.globalAlpha = 0.5; ctx.globalCompositeOperation = "lighter";
+      drawImg("cone", p.x - 52 * sc, cy + h * 0.28, 104 * sc, 150 * sc);
+      ctx.restore();
+    }
+    const fromRight = P.geom.lanes[d.lane].spawn.x > P.geom.crystal.x;
+    drawSprite(fromRight ? "drone-blue34" : "drone-blue", p.x, cy + h / 2, h * 1.5, fromRight);
+    if (d.blindT > 0) { // dizzy stars
+      ctx.fillStyle = "#ffe95e";
+      for (let i = 0; i < 3; i++) {
+        const a = s.time * 6 + i * 2.1;
+        ctx.beginPath(); ctx.arc(p.x + Math.cos(a) * 26 * sc, cy - h * 0.55 + Math.sin(a) * 7, 3.2, 0, 7); ctx.fill();
+      }
+    }
+    if (targeted) { // red reticle brackets like the mock
+      const r = 52 * sc, L = 18 * sc;
+      ctx.strokeStyle = "rgba(255,70,60,0.95)"; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        ctx.moveTo(p.x + sx * r, cy + sy * r - sy * L);
+        ctx.lineTo(p.x + sx * r, cy + sy * r);
+        ctx.lineTo(p.x + sx * r - sx * L, cy + sy * r);
+      }
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,70,60,0.9)"; ctx.beginPath(); ctx.arc(p.x, cy, 3, 0, 7); ctx.fill();
+    }
+  }
+
+  function drawFox(P = s) {
+    const f = P.fox;
+    let sprite = "fox-idle";
+    if (f.state === "dash" || f.state === "return") sprite = "fox-run-" + (Math.floor(f.runPhase) % 4);
+    else if (f.state === "slide") sprite = f.stateT <= DS.CONFIG.BRAKE_BITE_T + 0.03 ? "fox-brake" : "fox-slide";
+    else if (f.state === "hero") sprite = "fox-hero";
+    else if (f.state === "cooldown") sprite = "fox-brake";
+    const flip = f.state === "return" ? (P.geom.home.x - f.x) < 0 : f.dirx < 0;
+    const h = (P.geom.duel ? 172 : 196) * depthScale(f.y);
+    ctx.fillStyle = "rgba(0,0,0,0.42)";
+    ctx.beginPath(); ctx.ellipse(f.x, f.y + 8, h * 0.34, h * 0.07, 0, 0, 7); ctx.fill();
+    const bob = f.state === "idle" ? Math.sin(s.time * 3 + (P.idx > 0 ? 2 : 0)) * 3 : 0;
+    drawSprite(sprite, f.x, f.y + 10 + bob, h, flip, P.idx === 1);
+    if (f.state === "slide") {
+      // sparks concentrated at the planted paws, denser while speed is high
+      const n = f.stateT <= DS.CONFIG.BRAKE_BITE_T ? 4 : (f.v > 120 ? 3 : 1);
+      burst(f.x - f.dirx * 34, f.y + 6, n, "#ffd95e", 170);
+      if (f.stateT <= DS.CONFIG.BRAKE_BITE_T) burst(f.x + f.dirx * 22, f.y + 8, 2, "#fff3b0", 120);
+    }
+  }
+
+  function drawWorld() {
+    drawImg("arena", 0, 0, W, H);
+    ctx.fillStyle = "rgba(8,10,30,0.14)"; ctx.fillRect(0, 0, W, H);
+    // lane guides: pinged/drone lanes glow
+    for (const p of s.pings) drawLaneGuide(p.lane, p.fake ? "#ffb35e" : "#ffd95e", 0.35 + 0.2 * Math.sin(s.time * 6));
+    for (const d of s.drones) drawLaneGuide(d.lane, "#ff8a5e", 0.22);
+    if (s.phase === "teach" && s.teachStep === 1) drawLaneGuide(0, "#ffe95e", 0.55 + 0.3 * Math.sin(s.time * 7));
+    // rings: one per drone lane + feint flash red ring
+    const ringLanes = new Set(s.drones.map(d => d.lane));
+    for (const l of ringLanes) drawRing(l, s.fox.lane === l && (s.fox.state === "dash" || s.fox.state === "slide"));
+    if (s.feintFlash) {
+      const ring = DS.ringPoint(s.feintFlash.lane);
+      ctx.save(); ctx.globalAlpha = Math.max(0, 1 - s.feintFlash.t / 0.9);
+      drawImg("ring-red", ring.x - 90, ring.y - 38, 180, 76);
+      ctx.restore();
+    }
+    // crystal on pedestal
+    const cr = DS.CONFIG.CRYSTAL;
+    const glow = ctx.createRadialGradient(cr.x, cr.y - 60, 6, cr.x, cr.y - 60, 130);
+    glow.addColorStop(0, "rgba(87,230,255,0.35)"); glow.addColorStop(1, "rgba(87,230,255,0)");
+    ctx.fillStyle = glow; ctx.fillRect(cr.x - 130, cr.y - 190, 260, 260);
+    drawSprite(s.crystalHP <= 2 ? "crystal-cracked" : "crystal", cr.x, cr.y + 8, 168);
+    // drones (targeted = fox's lane drone, else nearest to crystal on-screen)
+    let targeted = s.drones.find(d => d.lane === s.fox.lane && (s.fox.state === "dash" || s.fox.state === "slide"));
+    if (!targeted) targeted = [...s.drones].sort((a, b) => b.u - a.u)[0];
+    for (const d of s.drones) drawDrone(d, d === targeted);
+    drawFox();
+    // particles
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]; p.t += 1 / 60;
+      if (p.t > p.life) { parts.splice(i, 1); continue; }
+      p.x += p.vx / 60; p.y += p.vy / 60; p.vy += 430 / 60;
+      ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawMinimap() {
+    drawImg("frame-map", MAP.x, MAP.y, MAP.size, MAP.size);
+    const c = mapCenter();
+    const armLen = MAP.size * 0.34;
+    // cross arms
+    ctx.strokeStyle = "rgba(255,217,94,0.55)"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    for (let l = 0; l < 4; l++) {
+      ctx.beginPath(); ctx.moveTo(c.x, c.y);
+      ctx.lineTo(c.x + ARM[l].x * armLen, c.y + ARM[l].y * armLen); ctx.stroke();
+    }
+    // crystal dot center
+    ctx.fillStyle = "#57e6ff";
+    ctx.beginPath(); ctx.moveTo(c.x, c.y - 8); ctx.lineTo(c.x + 6, c.y); ctx.lineTo(c.x, c.y + 8); ctx.lineTo(c.x - 6, c.y); ctx.closePath(); ctx.fill();
+    // ring dots
+    ctx.strokeStyle = "#ffd95e"; ctx.lineWidth = 2;
+    for (let l = 0; l < 4; l++) {
+      const rx = c.x + ARM[l].x * armLen * (1 - DS.CONFIG.RING_U), ry = c.y + ARM[l].y * armLen * (1 - DS.CONFIG.RING_U);
+      ctx.beginPath(); ctx.arc(rx, ry, 5, 0, 7); ctx.stroke();
+    }
+    // pings at arm ends: hollow = amber outline, (solid handled by drone dot)
+    for (const p of s.pings) {
+      const px = c.x + ARM[p.lane].x * armLen, py = c.y + ARM[p.lane].y * armLen;
+      const pulse = 8 + (s.time * 30) % 10;
+      ctx.strokeStyle = "rgba(255,179,94,0.95)"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(px, py, pulse, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(px, py, 5, 0, 7); ctx.stroke();
+    }
+    // drone dots along arms
+    for (const d of s.drones) {
+      const px = c.x + ARM[d.lane].x * armLen * (1 - d.u), py = c.y + ARM[d.lane].y * armLen * (1 - d.u);
+      ctx.fillStyle = d.blindT > 0 ? "#9fd8ff" : "#ff5040";
+      ctx.beginPath(); ctx.arc(px, py, 6, 0, 7); ctx.fill();
+      ctx.strokeStyle = "rgba(255,80,64,0.85)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(px, py, 10 + (s.time * 26) % 8, 0, 7); ctx.stroke();
+    }
+    // fox dot
+    let fx = c.x, fy = c.y;
+    if (s.fox.lane >= 0 && s.fox.state !== "idle") {
+      const ring = DS.ringPoint(s.fox.lane);
+      const total = Math.hypot(ring.x - DS.CONFIG.HOME.x, ring.y - DS.CONFIG.HOME.y) || 1;
+      const done = Math.max(0, Math.min(1, 1 - Math.hypot(ring.x - s.fox.x, ring.y - s.fox.y) / total));
+      fx = c.x + ARM[s.fox.lane].x * armLen * (1 - DS.CONFIG.RING_U) * done;
+      fy = c.y + ARM[s.fox.lane].y * armLen * (1 - DS.CONFIG.RING_U) * done;
+    }
+    ctx.fillStyle = "#ffd95e"; ctx.beginPath(); ctx.arc(fx, fy, 5.5, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#3a2200"; ctx.lineWidth = 1.5; ctx.stroke();
+    text("MAP", c.x, MAP.y + MAP.size - 13, 12, "#ffe9a8");
+    // teach highlight on lane 0 arm
+    if (s.phase === "teach" && s.teachStep === 1) {
+      ctx.strokeStyle = `rgba(255,233,94,${0.6 + 0.4 * Math.sin(s.time * 7)})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(c.x + ARM[0].x * armLen * 0.6, c.y + ARM[0].y * armLen * 0.6, 20, 0, 7); ctx.stroke();
+    }
+  }
+
+  function drawHUD() {
+    // SCORE plate top-left
+    drawImgCrop("plate-score", 14, 10, 252, 84, 0.18, 0.82);
+    text("SCORE", 68, 32, 15, "#ffd95e", "left");
+    text(String(s.score), 68, 62, 30, "#fff3cf", "left");
+    // MAP READ badge
+    if (s.time - s.lastMapReadT < 1.4) {
+      drawImgCrop("plate-banner", 14, 100, 254, 46, 0.2, 0.8);
+      text("MAP READ ×2 BONUS", 141, 124, 14.5, "#ffe95e");
+    }
+    // AWARENESS combo banner top-center
+    drawImgCrop("plate-banner", W / 2 - 240, 8, 480, 72, 0.15, 0.85);
+    text(`AWARENESS  ×${s.combo}  COMBO`, W / 2, 44, 27, "#ffe95e");
+    const remain = Math.max(0, DS.CONFIG.SESSION - s.playT);
+    const mm = Math.floor(remain / 60), ss = String(Math.floor(remain % 60)).padStart(2, "0");
+    text(s.phase === "teach" ? "TRAINING" : `TIME ${mm}:${ss}`, W / 2, 96, 16, "#9fd8ff");
+    // CRYSTAL HP top-right
+    drawImgCrop("plate-score", W - 266, 10, 252, 84, 0.18, 0.82);
+    text("CRYSTAL HP", W - 140, 32, 15, "#9fd8ff");
+    const pct = Math.round(s.crystalHP / DS.CONFIG.CRYSTAL_HP * 100);
+    text(pct + "%", W - 140, 60, 26, s.crystalHP <= 2 ? "#ff9a7a" : "#57e6ff");
+    for (let i = 0; i < DS.CONFIG.CRYSTAL_HP; i++) {
+      ctx.fillStyle = i < s.crystalHP ? "#57e6ff" : "rgba(90,100,140,0.5)";
+      const px = W - 196 + i * 28, py = 80;
+      ctx.beginPath(); ctx.moveTo(px, py - 6); ctx.lineTo(px + 5, py); ctx.lineTo(px, py + 6); ctx.lineTo(px - 5, py); ctx.closePath(); ctx.fill();
+    }
+    drawMinimap();
+    // last stop banner
+    if (s.lastStop && s.time - s.lastStopT < 1.1) {
+      const q = s.lastStop.quality;
+      const label = q === "perfect" ? (s.lastStop.mapRead ? "MAP READ ×2!" : "PERFECT!")
+        : q === "good" ? "GOOD STOP"
+        : q === "whiff" ? (s.lastStop.feint ? "THAT WAS FAKE!" : "NO DRONE THERE!") : "SPRAY MISS!";
+      text(label, W / 2, 250, q === "perfect" ? 44 : 32, q === "perfect" || q === "good" ? "#ffe95e" : "#ff7a5e");
+    }
+    // teach prompts
+    if (s.phase === "teach") {
+      const prompts = ["1 · WATCH THE MAP!", "2 · TAP THE PINGED LANE!", "3 · BRAKE IN THE RING!", "4 · HOLLOW = MAYBE FAKE!"];
+      drawImgCrop("plate-banner", W / 2 - 260, 122, 520, 56, 0.18, 0.82);
+      text(prompts[Math.min(3, s.teachStep)], W / 2, 151, 23, "#ffe9a8");
+      if (s.teachStep === 3) text(s.teachHint === "fake" ? "That ping was fake — chase SOLID pings!" : "Wait for the ping to turn SOLID (red)!", W / 2, 192, 16, "#ffb35e");
+    }
+  }
+
+  // ===== 2P duel rendering (mock framing: crystals L/R, shared map center) =====
+  const PCOLOR = ["#ffd95e", "#57b4ff"];
+  function drawCrystalP(P) {
+    const cr = P.geom.crystal;
+    const gold = P.idx === 1;
+    const glow = ctx.createRadialGradient(cr.x, cr.y - 60, 6, cr.x, cr.y - 60, 130);
+    glow.addColorStop(0, gold ? "rgba(255,205,80,0.38)" : "rgba(87,230,255,0.35)");
+    glow.addColorStop(1, "rgba(87,230,255,0)");
+    ctx.fillStyle = glow; ctx.fillRect(cr.x - 130, cr.y - 190, 260, 260);
+    drawSprite(P.crystalHP <= 2 ? "crystal-cracked" : "crystal", cr.x, cr.y + 8, 158, false, gold);
+    // HP pips under crystal
+    for (let i = 0; i < DS.CONFIG.CRYSTAL_HP; i++) {
+      ctx.fillStyle = i < P.crystalHP ? PCOLOR[P.idx] : "rgba(90,100,140,0.5)";
+      const px = cr.x - 56 + i * 28, py = cr.y + 26;
+      ctx.beginPath(); ctx.moveTo(px, py - 6); ctx.lineTo(px + 5, py); ctx.lineTo(px, py + 6); ctx.lineTo(px - 5, py); ctx.closePath(); ctx.fill();
+    }
+  }
+  function drawWorldDuel() {
+    drawImg("arena", 0, 0, W, H);
+    ctx.fillStyle = "rgba(8,10,30,0.14)"; ctx.fillRect(0, 0, W, H);
+    // center divider glow
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,233,168,0.20)"; ctx.lineWidth = 2; ctx.setLineDash([10, 12]);
+    ctx.beginPath(); ctx.moveTo(W / 2, 108); ctx.lineTo(W / 2, DMAP.y - 8); ctx.stroke();
+    ctx.restore();
+    text("VS", W / 2, 150, 30, "rgba(255,233,168,0.75)");
+    for (const P of s.players) {
+      for (const p of P.pings) drawLaneGuide(p.lane, PCOLOR[P.idx], 0.30 + 0.2 * Math.sin(s.time * 6), P);
+      for (const d of P.drones) drawLaneGuide(d.lane, "#ff8a5e", 0.20, P);
+      const ringLanes = new Set(P.drones.map(d => d.lane));
+      for (const l of ringLanes) drawRing(l, P.fox.lane === l && (P.fox.state === "dash" || P.fox.state === "slide"), P);
+      if (P.feintFlash) {
+        const ring = DS.ringPoint(P.feintFlash.lane, P.geom);
+        ctx.save(); ctx.globalAlpha = Math.max(0, 1 - P.feintFlash.t / 0.9);
+        drawImg("ring-red", ring.x - 90, ring.y - 38, 180, 76);
+        ctx.restore();
+      }
+      drawCrystalP(P);
+      let targeted = P.drones.find(d => d.lane === P.fox.lane && (P.fox.state === "dash" || P.fox.state === "slide"));
+      if (!targeted) targeted = [...P.drones].sort((a, b) => b.u - a.u)[0];
+      for (const d of P.drones) drawDrone(d, d === targeted, P);
+    }
+    for (const P of s.players) drawFox(P);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]; p.t += 1 / 60;
+      if (p.t > p.life) { parts.splice(i, 1); continue; }
+      p.x += p.vx / 60; p.y += p.vy / 60; p.vy += 430 / 60;
+      ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    }
+  }
+  function drawMinimapDuel() {
+    drawImg("frame-map", DMAP.x, DMAP.y, DMAP.size, DMAP.size);
+    ctx.fillStyle = "rgba(10,16,44,0.72)";
+    ctx.fillRect(DMAP.x + DMAP.size * 0.14, DMAP.y + DMAP.size * 0.14, DMAP.size * 0.72, DMAP.size * 0.72);
+    const c = { x: DMAP.x + DMAP.size / 2, y: DMAP.y + DMAP.size / 2 };
+    const armLen = DMAP.size * 0.38;
+    for (const P of s.players) {
+      const sign = P.idx === 0 ? 1 : -1;
+      const crys = { x: c.x - sign * DMAP.size * 0.16, y: c.y };
+      const armEnd = (l) => ({ x: c.x + sign * DARM[l].x * armLen, y: c.y + DARM[l].y * armLen });
+      // arms
+      ctx.strokeStyle = P.idx === 0 ? "rgba(255,217,94,0.85)" : "rgba(87,180,255,0.85)";
+      ctx.lineWidth = 5; ctx.lineCap = "round";
+      for (let l = 0; l < 4; l++) {
+        const a = armEnd(l);
+        ctx.beginPath(); ctx.moveTo(crys.x, crys.y); ctx.lineTo(a.x, a.y); ctx.stroke();
+        // ring dot
+        const rx = a.x + (crys.x - a.x) * DS.CONFIG.RING_U, ry = a.y + (crys.y - a.y) * DS.CONFIG.RING_U;
+        ctx.strokeStyle = PCOLOR[P.idx]; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(rx, ry, 4.5, 0, 7); ctx.stroke();
+        ctx.strokeStyle = P.idx === 0 ? "rgba(255,217,94,0.55)" : "rgba(87,180,255,0.55)"; ctx.lineWidth = 4;
+      }
+      // crystal dot
+      ctx.fillStyle = PCOLOR[P.idx];
+      ctx.beginPath(); ctx.moveTo(crys.x, crys.y - 8); ctx.lineTo(crys.x + 6, crys.y); ctx.lineTo(crys.x, crys.y + 8); ctx.lineTo(crys.x - 6, crys.y); ctx.closePath(); ctx.fill();
+      // hollow pings at arm ends, owner-colored
+      for (const p of P.pings) {
+        const a = armEnd(p.lane);
+        const pulse = 8 + (s.time * 30) % 10;
+        ctx.strokeStyle = PCOLOR[P.idx]; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(a.x, a.y, pulse, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.arc(a.x, a.y, 5, 0, 7); ctx.stroke();
+      }
+      // drone dots travelling arm end -> crystal
+      for (const d of P.drones) {
+        const a = armEnd(d.lane);
+        const px = a.x + (crys.x - a.x) * d.u, py = a.y + (crys.y - a.y) * d.u;
+        ctx.fillStyle = d.blindT > 0 ? "#9fd8ff" : "#ff5040";
+        ctx.beginPath(); ctx.arc(px, py, 6, 0, 7); ctx.fill();
+        ctx.strokeStyle = "rgba(255,80,64,0.85)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px, py, 10 + (s.time * 26) % 8, 0, 7); ctx.stroke();
+      }
+      // fox dot
+      let fx = crys.x - sign * 14, fy = crys.y + 14;
+      if (P.fox.lane >= 0 && P.fox.state !== "idle") {
+        const a = armEnd(P.fox.lane);
+        const ring = DS.ringPoint(P.fox.lane, P.geom);
+        const total = Math.hypot(ring.x - P.geom.home.x, ring.y - P.geom.home.y) || 1;
+        const done = Math.max(0, Math.min(1, 1 - Math.hypot(ring.x - P.fox.x, ring.y - P.fox.y) / total));
+        const rx = a.x + (crys.x - a.x) * DS.CONFIG.RING_U, ry = a.y + (crys.y - a.y) * DS.CONFIG.RING_U;
+        fx = crys.x + (rx - crys.x) * done; fy = crys.y + (ry - crys.y) * done;
+      }
+      ctx.fillStyle = P.idx === 0 ? "#ffd95e" : "#eaf6ff";
+      ctx.beginPath(); ctx.arc(fx, fy, 5.5, 0, 7); ctx.fill();
+      ctx.strokeStyle = P.idx === 0 ? "#3a2200" : "#1c4d7a"; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    text("DUEL MAP", c.x, DMAP.y + DMAP.size - 13, 12, "#ffe9a8");
+  }
+  function drawHUDDuel() {
+    // P1 score plate left, P2 right, timer center (mock layout)
+    const vsAI = s.duelVs === "ai";
+    drawImgCrop("plate-score", 14, 10, 252, 84, 0.18, 0.82);
+    text(vsAI ? "YOU  SCORE" : "P1  SCORE", 68, 32, 15, "#ffd95e", "left");
+    text(String(s.players[0].score), 68, 62, 30, "#fff3cf", "left");
+    drawImgCrop("plate-score", W - 266, 10, 252, 84, 0.18, 0.82);
+    text(vsAI ? `AI · ${s.aiDiff.toUpperCase()}` : "P2  SCORE", W - 212, 32, 15, "#57b4ff", "left");
+    text(String(s.players[1].score), W - 212, 62, 30, "#eaf6ff", "left");
+    drawImgCrop("plate-banner", W / 2 - 240, 8, 480, 72, 0.15, 0.85);
+    text("AWARENESS DUEL", W / 2, 36, 26, "#ffe95e");
+    const remain = Math.max(0, DS.CONFIG.SESSION - s.playT);
+    const mm = Math.floor(remain / 60), ss = String(Math.floor(remain % 60)).padStart(2, "0");
+    text(`TIMER ${mm}:${ss}`, W / 2, 64, 17, "#9fd8ff");
+    // combos + flash pips per side
+    for (const P of s.players) {
+      const x = P.idx === 0 ? 330 : W - 330;
+      if (P.combo >= 2) text(`×${P.combo} COMBO`, x, 118, 20, PCOLOR[P.idx]);
+      if (s.time - P.lastMapReadT < 1.4) text("MAP READ ×2", x, 146, 15, "#ffe95e");
+      // flash charge pips above own brake button
+      for (let i = 0; i < DS.CONFIG.FLASH_CAP; i++) {
+        ctx.fillStyle = i < P.perfectsSinceFlash || P.flashCharges > 0 ? "#ffe95e" : "rgba(90,100,140,0.5)";
+        const px = (P.idx === 0 ? 198 : W - 250) + i * 26, py = H - 196;
+        ctx.beginPath(); ctx.arc(px, py, 6, 0, 7); ctx.fill();
+      }
+      if (P.flashCharges > 0) text("FLASH READY", P.idx === 0 ? 224 : W - 224, H - 224, 13, "#ffe95e");
+      // last stop label on own side
+      if (P.lastStop && s.time - P.lastStopT < 1.1) {
+        const q = P.lastStop.quality;
+        const label = q === "perfect" ? (P.lastStop.mapRead ? "MAP READ ×2!" : "PERFECT!")
+          : q === "good" ? "GOOD STOP"
+          : q === "whiff" ? (P.lastStop.feint ? "THAT WAS FAKE!" : "NO DRONE THERE!") : "SPRAY MISS!";
+        text(label, P.idx === 0 ? 320 : W - 320, 250, q === "perfect" ? 36 : 27,
+             q === "perfect" || q === "good" ? PCOLOR[P.idx] : "#ff7a5e");
+      }
+      if (s.time - P.feintSentT < 1.2) {
+        text("FEINT SENT! →", P.idx === 0 ? 320 : W - 320, 292, 22, "#ffb35e");
+      }
+    }
+    if (vsAI) text(`🤖 AI · ${s.aiDiff.toUpperCase()}`, W - 140, 114, 16, "#57b4ff");
+    drawMinimapDuel();
+  }
+  function drawDuelHowto() {
+    drawWorldDuel();
+    ctx.fillStyle = "rgba(6,8,26,0.52)"; ctx.fillRect(0, 0, W, H);
+    const vsAI = s.duelVs === "ai";
+    drawImgCrop("plate-banner", W / 2 - 360, 26, 720, 92, 0.12, 0.88);
+    text(vsAI ? "DUEL vs AI" : "2P AWARENESS DUEL", W / 2, 72, 33, "#ffe95e");
+    const px = W / 2 - 350, py = 140, pw = 700, ph = 392;
+    drawImgCrop("plate-score", px, py, pw, ph, 0.04, 0.96);
+    text(vsAI ? "HOW TO PLAY — BEAT THE WHITE FOX" : "HOW TO PLAY — 2 PLAYERS, 1 SCREEN", W / 2, py + (vsAI ? 46 : 62), vsAI ? 25 : 21, "#ffe95e");
+    const steps = vsAI ? [
+      { n: "1", t1: "READ YOUR COLOR ON THE DUEL MAP", t2: "Gold pings = you · blue pings = AI · hollow = maybe fake" },
+      { n: "2", t1: "TAP YOUR LANES, BRAKE IN THE RING", t2: "Left half + gold BRAKE — the AI plays the right side" },
+      { n: "3", t1: "PERFECT STOP = FEINT BOMB", t2: "Perfect stops send fake pings to the AI — it falls for them!" },
+    ] : [
+      { n: "1", t1: "READ YOUR COLOR ON THE DUEL MAP", t2: "Gold pings = P1 · blue pings = P2 · hollow = maybe fake" },
+      { n: "2", t1: "TAP YOUR LANES, BRAKE IN THE RING", t2: "Left player = gold fox + BRAKE · Right player = blue" },
+      { n: "3", t1: "PERFECT STOP = FEINT BOMB", t2: "A perfect stop sends a fake ping to your rival's map!" },
+    ];
+    steps.forEach((st, i) => {
+      const sy = py + 92 + i * 82;
+      ctx.fillStyle = "#f5a623"; ctx.beginPath(); ctx.arc(px + 92, sy + 24, 21, 0, 7); ctx.fill();
+      text(st.n, px + 92, sy + 25, 22, "#3a2200");
+      if (i === 0) {
+        drawImg("frame-map", px + 126, sy - 12, 62, 62);
+        ctx.strokeStyle = "#ffd95e"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(px + 142, sy + 18, 7, 0, 7); ctx.stroke();
+        ctx.strokeStyle = "#57b4ff";
+        ctx.beginPath(); ctx.arc(px + 172, sy + 34, 7, 0, 7); ctx.stroke();
+      } else if (i === 1) {
+        drawSprite("fox-run-1", px + 148, sy + 56, 66);
+        drawSprite("fox-run-1", px + 196, sy + 56, 66, true, true);
+      } else {
+        drawImg("ring-gold", px + 122, sy + 4, 80, 40);
+        drawSprite("fox-hero", px + 162, sy + 52, 54);
+      }
+      text(st.t1, px + 222, sy + 14, 19, "#fff3cf", "left");
+      text(st.t2, px + 222, sy + 40, 13.5, "#bcd6ff", "left", 700);
+    });
+    text("First crystal down loses — or higher score at 75s!", W / 2, py + ph - 66, 16, "#ff9a7a");
+    text(vsAI ? "Pick ROOKIE or PRO below · Keyboard: Q W E R + Space"
+              : "Keyboard: P1 Q W E R + Space · P2 Arrows + Enter", W / 2, py + ph - 40, 13, "#9fd8ff", "center", 700);
+    drawSprite("fox-hero", 150, 700, 200);
+    drawSprite("fox-hero", 1130, 700, 200, true, true);
+  }
+  function drawDuelOver() {
+    drawWorldDuel();
+    ctx.fillStyle = "rgba(6,8,26,0.58)"; ctx.fillRect(0, 0, W, H);
+    drawLeaderboard(16, 120, 278, 380, 10, "TOP 10", LB.list());
+    drawQRPanel(W - 294, 120, 278, 380);
+    drawImgCrop("plate-score", W / 2 - 300, 120, 600, 380, 0.04, 0.96);
+    const w = s.winner;
+    const vsAI = s.duelVs === "ai";
+    text(w < 0 ? "DRAW!" : vsAI ? (w === 0 ? "YOU WIN!" : "AI WINS!") : (w === 0 ? "P1 WINS!" : "P2 WINS!"), W / 2, 182, 42,
+         w < 0 ? "#ffe9a8" : PCOLOR[w]);
+    text(s.winReason === "crystal" ? "Crystal down!" : "Time! Higher score takes it.", W / 2, 224, 17, "#bcd6ff", "center", 700);
+    for (const P of s.players) {
+      const x = P.idx === 0 ? W / 2 - 150 : W / 2 + 150;
+      drawSprite("fox-hero", x, 356, 104, P.idx === 1, P.idx === 1);
+      text(vsAI ? (P.idx === 0 ? "YOU" : `AI · ${s.aiDiff.toUpperCase()}`) : "P" + (P.idx + 1), x, 372, 20, PCOLOR[P.idx]);
+      text(String(P.score), x, 398, 30, "#fff3cf");
+      text(`Perfect ${P.perfects} · Combo ×${P.bestCombo}`, x, 426, 14, "#bcd6ff", "center", 700);
+      text(`Map Reads ${P.mapReads} · Crystal ${P.crystalHP}♥`, x, 446, 14, "#bcd6ff", "center", 700);
+    }
+    resultBanner(474);
+  }
+
+  // ---- leaderboard + QR panels (painted plate styling) ----
+  function drawPanel(x, y, w, h, title) {
+    drawImgCrop("plate-score", x, y, w, h, 0.04, 0.96);
+    // navy inset field inside the painted ornament so text stays readable
+    ctx.fillStyle = "rgba(10,16,44,0.90)";
+    ctx.fillRect(x + 32, y + 28, w - 64, h - 56);
+    ctx.strokeStyle = "rgba(217,180,91,0.65)"; ctx.lineWidth = 1.5;
+    ctx.strokeRect(x + 32, y + 28, w - 64, h - 56);
+    text(title, x + w / 2, y + 52, 18, "#ffe95e");
+  }
+  function todayEntries() {
+    const today = new Date().toDateString();
+    return LB.list().filter(e => e.date && new Date(e.date).toDateString() === today);
+  }
+  function drawLeaderboard(x, y, w, h, count, title, entries) {
+    drawPanel(x, y, w, h, title);
+    const rows = entries.slice(0, count);
+    if (!rows.length) {
+      text("No scores yet —", x + w / 2, y + h / 2 - 16, 16, "#bcd6ff", "center", 700);
+      text("be the first fox!", x + w / 2, y + h / 2 + 14, 16, "#bcd6ff", "center", 700);
+      return;
+    }
+    const rowH = Math.min(42, (h - 104) / count);
+    rows.forEach((e, i) => {
+      const ry = y + 76 + i * rowH + rowH / 2;
+      if (lastResult && e.id === lastResult.id) {
+        ctx.fillStyle = "rgba(255,217,94,0.22)";
+        ctx.fillRect(x + 36, ry - rowH / 2 + 2, w - 72, rowH - 4);
+      }
+      const medal = i === 0 ? "#ffe95e" : i === 1 ? "#e8f2ff" : i === 2 ? "#ffb35e" : "#bcd6ff";
+      text((i + 1) + ".", x + 46, ry, 15, medal, "left");
+      text(e.name.slice(0, 7), x + 78, ry, 14.5, "#fff3cf", "left");
+      text(String(e.score), x + w - 100, ry, 15, "#ffe9a8", "right");
+      text(e.mode, x + w - 48, ry, 9.5, e.mode === "SOLO" ? "#9fd8ff" : "#ffb35e", "right", 700);
+    });
+  }
+  function drawQRPanel(x, y, w, h) {
+    drawPanel(x, y, w, h, "SCAN TO PLAY");
+    if (!qrMod) { text("QR unavailable", x + w / 2, y + h / 2, 15, "#ff9a7a"); return; }
+    const size = Math.min(w - 104, h - 164);
+    const qx = x + (w - size) / 2, qy = y + 70;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(qx, qy, size, size);
+    const n = qrMod.length, cell = size / (n + 8); // 4-module quiet zone
+    ctx.fillStyle = "#10142e";
+    for (let ry = 0; ry < n; ry++) for (let rx = 0; rx < n; rx++)
+      if (qrMod[ry][rx]) ctx.fillRect(qx + (rx + 4) * cell, qy + (ry + 4) * cell, Math.ceil(cell), Math.ceil(cell));
+    text("Scan to play on your phone", x + w / 2, qy + size + 22, 13.5, "#fff3cf", "center", 700);
+    text(PLAY_URL.replace(/^https?:\/\//, ""), x + w / 2, qy + size + 42, 10, "#9fd8ff", "center", 700);
+  }
+  // Title attract side panels: board left, QR right; center how-to and the
+  // bottom buttons stay exactly as they were.
+  function drawAttractPanels() {
+    const today = todayEntries();
+    if (today.length) drawLeaderboard(16, 176, 278, 312, 5, "TODAY'S BEST", today);
+    else drawLeaderboard(16, 176, 278, 312, 5, "BEST SCORES", LB.list());
+    drawQRPanel(W - 294, 176, 278, 312);
+  }
+
+  function drawTitle() {
+    drawWorld();
+    ctx.fillStyle = "rgba(6,8,26,0.52)"; ctx.fillRect(0, 0, W, H);
+    drawImgCrop("plate-banner", W / 2 - 360, 26, 720, 92, 0.12, 0.88);
+    text("SHADOW DASH: DEAD STOP", W / 2, 72, 33, "#ffe95e");
+    // HOW TO PLAY panel
+    const px = W / 2 - 330, py = 140, pw = 660, ph = 392;
+    drawImgCrop("plate-score", px, py, pw, ph, 0.04, 0.96);
+    text("HOW TO PLAY", W / 2, py + 50, 27, "#ffe95e");
+    const steps = [
+      { n: "1", t1: "WATCH THE MAP", t2: "Solid red ping = real drone · hollow = maybe fake" },
+      { n: "2", t1: "TAP THE LANE", t2: "Tap the pinged lane on the map or the roof" },
+      { n: "3", t1: "BRAKE IN THE RING", t2: "Stop dead in the gold ring — perfect stops earn FLASH" },
+    ];
+    steps.forEach((st, i) => {
+      const sy = py + 96 + i * 88;
+      ctx.fillStyle = "#f5a623"; ctx.beginPath(); ctx.arc(px + 118, sy + 24, 21, 0, 7); ctx.fill();
+      text(st.n, px + 118, sy + 25, 22, "#3a2200");
+      if (i === 0) {
+        drawImg("frame-map", px + 154, sy - 12, 62, 62);
+        ctx.fillStyle = "#ff5040"; ctx.beginPath(); ctx.arc(px + 172, sy + 16, 6, 0, 7); ctx.fill();
+        ctx.strokeStyle = "#ffb35e"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(px + 198, sy + 36, 7, 0, 7); ctx.stroke();
+      } else if (i === 1) {
+        drawSprite("fox-run-1", px + 188, sy + 56, 72);
+      } else {
+        drawImg("ring-gold", px + 150, sy + 4, 80, 40);
+        drawSprite("fox-slide", px + 190, sy + 48, 48);
+      }
+      text(st.t1, px + 248, sy + 14, 20, "#fff3cf", "left");
+      text(st.t2, px + 248, sy + 40, 13.5, "#bcd6ff", "left", 700);
+    });
+    text("Survive 75s — don't let drones reach the crystal!", W / 2, py + ph - 28, 16, "#ff9a7a");
+    text("DUEL: two foxes, one shared map — perfect stops send fake pings!", W / 2, 578, 16, "#9fd8ff");
+    drawAttractPanels();
+    drawSprite("fox-hero", 150, 700, 210);
+    drawSprite("crystal", 1130, 700, 190);
+  }
+
+  function resultBanner(y) {
+    if (!lastResult || !lastResult.qualifies || lastResult.rank < 0) return;
+    const label = lastResult.rank === 0 ? "★ NEW BEST! ★" : `★ TOP 10 — #${lastResult.rank + 1} ★`;
+    text(label, W / 2, y, 24, "#ffe95e");
+  }
+  function drawScore() {
+    drawWorld();
+    ctx.fillStyle = "rgba(6,8,26,0.58)"; ctx.fillRect(0, 0, W, H);
+    drawLeaderboard(16, 96, 300, 452, 10, "TOP 10", LB.list());
+    drawQRPanel(W - 316, 96, 300, 452);
+    drawImgCrop("plate-score", W / 2 - 294, 96, 588, 452, 0.04, 0.96);
+    text(s.cleared ? "ROOFTOP HELD!" : "CRYSTAL DOWN", W / 2, 158, 34, s.cleared ? "#ffe95e" : "#ff9a7a");
+    resultBanner(202);
+    text("SCORE  " + s.score, W / 2, 248, 34, "#ffe95e");
+    text("Perfect stops:  " + s.perfects, W / 2, 306, 20, "#fff3cf");
+    text("Best combo:  ×" + s.bestCombo, W / 2, 344, 20, "#fff3cf");
+    text("Map Reads:  " + s.mapReads, W / 2, 382, 20, "#fff3cf");
+    text("Drones stopped:  " + s.kills, W / 2, 420, 20, "#fff3cf");
+    if (s.cleared) text("Crystal HP bonus: +" + s.crystalHP * DS.CONFIG.SCORE.hpBonus, W / 2, 458, 17, "#9fd8ff");
+  }
+
+  function syncButtons() {
+    const soloGame = s.mode === "solo" && (s.phase === "teach" || s.phase === "play");
+    const duelGame = s.mode === "duel" && s.phase === "duel";
+    const menu = s.phase === "title" || s.phase === "score";
+    startBtn.style.display = menu ? "flex" : "none";
+    startBtn.querySelector(".tl").textContent = s.phase === "score" ? "PLAY AGAIN" : "START";
+    duelBtn.style.display = (menu || s.phase === "duelhowto" || s.phase === "duelover") ? "flex" : "none";
+    duelBtn.querySelector(".tl").textContent = s.phase === "duelhowto" ? "START DUEL" : s.phase === "duelover" ? "REMATCH" : "DUEL vs AI";
+    duelBtn.querySelector(".tsub").style.display = menu ? "" : "none"; // subtitle only on title/score menu
+    duelBtn.style.left = s.phase === "duelover" ? "23%" : "37%";
+    duelBtn.style.color = s.phase === "duelover" ? "#ffe95e" : "#9fd8ff";
+    humanBtn.style.display = menu ? "flex" : "none";
+    const showDiff = s.phase === "duelhowto" && s.duelVs === "ai";
+    rookieBtn.style.display = showDiff ? "flex" : "none";
+    proBtn.style.display = showDiff ? "flex" : "none";
+    rookieBtn.classList.toggle("sel", s.aiDiff === "rookie");
+    proBtn.classList.toggle("sel", s.aiDiff === "pro");
+    soloBtn.style.display = s.phase === "duelover" ? "flex" : "none";
+    brakeBtn.style.display = soloGame ? "flex" : "none";
+    brakeBtn.classList.toggle("armed", s.fox.state === "dash");
+    flashBtn.style.display = soloGame && s.flashCharges > 0 ? "flex" : "none";
+    flashBtn.querySelector(".fc").textContent = "×" + s.flashCharges;
+    brakeP.forEach((b, i) => {
+      const show = duelGame && !(s.duelVs === "ai" && i === 1); // AI brakes itself
+      b.style.display = show ? "flex" : "none";
+      b.classList.toggle("armed", duelGame && s.players[i].fox.state === "dash");
+    });
+    flashP.forEach((b, i) => {
+      const show = duelGame && s.players[i].flashCharges > 0 && !(s.duelVs === "ai" && i === 1);
+      b.style.display = show ? "flex" : "none";
+      if (show) b.querySelector(".fc").textContent = "×" + s.players[i].flashCharges;
+    });
+    initialsEl.style.display =
+      pendingEntry && (s.phase === "score" || s.phase === "duelover") ? "flex" : "none";
+  }
+
+  function handleEvents() {
+    for (const ev of s.events) {
+      const e = typeof ev === "string" ? ev : ev.e;
+      const P = (typeof ev === "object" && s.players) ? s.players[ev.p] : s;
+      const spark = P.idx === 1 ? "#57b4ff" : "#ffd95e";
+      if (e === "ping") playSfx("ping");
+      else if (e === "feintping") playSfx("feintping");
+      else if (e === "fizzle") playSfx("fizzle");
+      else if (e === "dash") playSfx("dash");
+      else if (e === "brake") { playSfx("brake", true); burst(P.fox.x - P.fox.dirx * 30, P.fox.y + 6, 14, spark, 240); burst(P.fox.x + P.fox.dirx * 26, P.fox.y + 8, 8, "#fff3b0", 180); }
+      else if (e === "perfect") { playSfx("perfect", true, Math.pow(2, Math.min(P.combo, 8) / 12)); burst(P.fox.x, P.fox.y - 30, 28, spark, 280); }
+      else if (e === "good") playSfx("good", true);
+      else if (e === "spray") playSfx("spray", true);
+      else if (e === "crystal") { playSfx("crystal", true); burst(P.geom.crystal.x, P.geom.crystal.y - 60, 32, P.idx === 1 ? "#ffcd50" : "#57e6ff", 320); }
+      else if (e === "mapread") playSfx("mapread", true);
+      else if (e === "flash") { playSfx("flash", true); burst(P.fox.x, P.fox.y - 60, 36, "#fff3b0", 360); }
+      else if (e === "flashready") playSfx("good");
+      else if (e === "feintsent") { playSfx("feintping", true, 1.25); burst(P.fox.x, P.fox.y - 70, 20, "#ffb35e", 260); }
+    }
+    s.events.length = 0;
+  }
+
+  const portrait = () => window.matchMedia("(orientation: portrait)").matches;
+  let last = performance.now(), acc = 0, prevPhase = s.phase;
+  const DT = 1 / 60;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    let dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (!portrait() && !window.__DS_FREEZE) {
+      acc += dt;
+      while (acc >= DT) { DS.step(s, DT); handleEvents(); acc -= DT; }
+    } else { acc = 0; }
+    if (s.phase !== prevPhase) { onPhaseEnter(s.phase); prevPhase = s.phase; }
+    ctx.save();
+    if (s.shake > 0) ctx.translate((Math.random() - 0.5) * 14 * s.shake, (Math.random() - 0.5) * 10 * s.shake);
+    if (s.phase === "title") drawTitle();
+    else if (s.phase === "score") drawScore();
+    else if (s.phase === "duelhowto") drawDuelHowto();
+    else if (s.phase === "duelover") drawDuelOver();
+    else if (s.mode === "duel") { drawWorldDuel(); drawHUDDuel(); }
+    else { drawWorld(); drawHUD(); }
+    ctx.restore();
+    syncButtons();
+  }
+  requestAnimationFrame(frame);
+})();
+// Fit the 16:9 stage inside the *visible* viewport (mobile browser chrome
+// makes 100vh taller than the screen, pushing buttons off the bottom).
+(function fitStage(){
+  const wrap = document.getElementById("wrap");
+  function fit(){
+    const vv = window.visualViewport;
+    const vw = vv ? vv.width : window.innerWidth;
+    const vh = vv ? vv.height : window.innerHeight;
+    const w = Math.min(vw, vh * 16 / 9), h = w * 9 / 16;
+    wrap.style.width = w + "px"; wrap.style.height = h + "px";
+  }
+  fit();
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", () => setTimeout(fit, 60));
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
+})();
+</script>
+</body>
+</html>

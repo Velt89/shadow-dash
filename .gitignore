@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+# Audio working files (proof renders, reference audio, sample downloads) — not shipped.
+# The shipped loop is embedded in deadstop-audio.js; renderers stay tracked.
+audio-proof/*.wav
+audio-proof/*.mp3
+audio-proof/samples/

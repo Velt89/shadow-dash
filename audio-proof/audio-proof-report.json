@@ -1,0 +1,27 @@
+{
+  "bpm": 130,
+  "bars": 8,
+  "bar_line_ratios": [
+    0.983,
+    0.996,
+    1.053,
+    1.047,
+    1.049,
+    1.004,
+    0.971,
+    0.944
+  ],
+  "min_bar_ratio": 0.944,
+  "gate": 0.88,
+  "bar_gate_pass": true,
+  "seam_delta": 0.00823,
+  "typical_step": 0.00852,
+  "peak_dbfs": -1.5,
+  "sfx_variants": {
+    "ping_solid": 3,
+    "ping_feint": 3,
+    "brake": 3,
+    "perfect_stop": 3,
+    "flash": 3
+  }
+}
