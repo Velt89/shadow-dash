@@ -6,6 +6,8 @@ A 75-second booth mini game for the **Cloud9 x JetBrains: Sky's The Limit Hackat
 
 A ping appears on the minimap before the drone is visible on the main screen. Tap the lane, your fox dashes with real momentum — then tap **BRAKE** to stop dead inside the golden ring. Stop quality is the shot: perfect = kill + combo, sloppy = spray miss. Hollow pings might be fakes. Three perfect stops earn a **flash** that blinds every drone on your side for 2 seconds. Survive 75 seconds, protect the crystal.
 
+**▶ [Watch the demo video](https://youtu.be/XdIX1LD3o2Q)** · **Play:** https://velt89.github.io/shadow-dash/
+
 
 ## Modes
 

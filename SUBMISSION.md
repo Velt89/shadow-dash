@@ -8,10 +8,10 @@ Shadow Dash: Dead Stop
 ## Tagline
 Watch the map. Stop in the ring. A 75-second booth game that trains minimap awareness and counter-strafe discipline.
 
-## Links (TODO before submit)
+## Links
 - Play (demo): https://velt89.github.io/shadow-dash/
 - Code repository: https://github.com/Velt89/shadow-dash
-- Demo video (YouTube, ≤3 min, public): TODO
+- Demo video (YouTube, ≤3 min, public): https://youtu.be/XdIX1LD3o2Q
 
 ## Description (features)
 
@@ -52,5 +52,5 @@ I had never used a JetBrains tool before this hackathon. The entry documents the
 3. ~~Create public GitHub repo, push source + assets (`.junie/` included)~~.
 4. ~~Enable GitHub Pages (main, root); `index.html` is the game~~.
 5. ~~Set `PLAY_URL`, rebuild, re-verify QR decodes to the Pages URL~~.
-6. Record demo video per `VIDEO-SCRIPT.md`, upload public to YouTube (≤3 min). **TODO**
+6. ~~Record demo video per `VIDEO-SCRIPT.md`, upload public to YouTube (≤3 min)~~ — https://youtu.be/XdIX1LD3o2Q
 7. Fill Devpost fields from this file, pick Category 3, submit before Jan 12, 2027 11:00 PT. **TODO**
