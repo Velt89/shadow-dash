@@ -419,6 +419,17 @@ function duelKill(s, idx, err = 0, maxSec = 25) {
   runUntil(s, x => x.phase === "duelover", 5);
   ok("crystal down ends duel immediately", s.phase === "duelover" && s.winReason === "crystal");
   ok("survivor wins on crystal down", s.winner === 0);
+  // both crystals fall in the same frame: score decides, never update order
+  for (const [p0, p1, want, label] of [[5000, 3000, 0, "P0 leads"], [3000, 5000, 1, "P1 leads"], [4000, 4000, -1, "tied"]]) {
+    const sb = DS.createGame(308); DS.act(sb, { type: "duelstart" });
+    for (const P of sb.players) { P.pings.length = 0; P.drones.length = 0; P.pingTimer = 999; P.crystalHP = 1; }
+    sb.players[0].score = p0; sb.players[1].score = p1;
+    for (const P of sb.players)
+      P.drones.push({ id: 940 + P.idx, lane: 0, u: 0.999, speed: 5000, alive: true, teach: false, blindT: 0 });
+    runUntil(sb, x => x.phase === "duelover", 5);
+    ok(`simultaneous crystal fall (${label}) -> winner ${want}`,
+       sb.winner === want && sb.winReason === "crystal" && sb.players.every(P => P.crystalHP === 0));
+  }
   DS.act(s, { type: "rematch" });
   ok("rematch resets clean duel", s.phase === "duel" && s.players.every(P => P.crystalHP === DS.CONFIG.CRYSTAL_HP && P.score === 0 && P.kills === 0));
   // time expiry: higher score (incl HP bonus) wins
