@@ -1017,13 +1017,26 @@ const DS = (() => {
       s.playT += dt;
       if (s.playT >= CONFIG.SESSION) { finishDuel(s, "time"); return; }
       if (s.duelVs === "ai" && s.ai) aiThink(s);
+      // Step BOTH sides before judging crystal-down: if both crystals fall
+      // in the same frame, update order must not decide it (P1 used to win
+      // every simultaneous fall because P0 was stepped first).
+      const down = [];
       for (const P of s.players) {
         schedulePings(s, P, dt);
-        if (stepPlayer(s, P, dt) === "crystaldown") {
-          s.winner = 1 - P.idx;
-          finishDuel(s, "crystal");
-          return;
-        }
+        if (stepPlayer(s, P, dt) === "crystaldown") down.push(P.idx);
+      }
+      if (down.length === 1) {
+        s.winner = 1 - down[0];
+        finishDuel(s, "crystal");
+        return;
+      }
+      if (down.length === 2) {
+        // Simultaneous fall: higher score takes it, equal score is a draw
+        // (same tie-break as the time finish; both HP are 0, no HP bonus).
+        s.winner = s.players[0].score === s.players[1].score ? -1
+          : (s.players[0].score > s.players[1].score ? 0 : 1);
+        finishDuel(s, "crystal");
+        return;
       }
       return;
     }
