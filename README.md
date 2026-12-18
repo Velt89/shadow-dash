@@ -40,7 +40,7 @@ No install, no server needed:
 
 - **Play:** open `index.html` (or `dead-stop.html`) in any modern browser (single self-contained file, ~4.5 MB), or use the hosted demo link on the Devpost page.
 - **Build from source:** `python3 tools/build_deadstop.py` — inlines `deadstop-assets.js`, `deadstop-audio.js`, and `patterns.json` into `dead-stop.template.html` to produce `dead-stop.html`.
-- **Tests:** `node tests/dead-stop.test.mjs` (182 tests: solo, duel, AI opponent, leaderboard, QR, Junie patterns). Sims: `node tests/dead-stop-sim.mjs`, `node tests/dead-stop-duel-sim.mjs`.
+- **Tests:** `node tests/dead-stop.test.mjs` (185 tests: solo, duel, AI opponent, leaderboard, QR, Junie patterns). Sims: `node tests/dead-stop-sim.mjs`, `node tests/dead-stop-duel-sim.mjs`.
 
 ## JetBrains tooling — Junie designed the enemy
 
